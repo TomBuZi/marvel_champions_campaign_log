@@ -454,6 +454,43 @@ nichts übrig ist.
   **Eigenschaft war die ganze Zeit `true`**. Grün, während es auf dem Schirm
   stand. Sichtbarkeit prüft man am berechneten `display`, nie am Attribut —
   gefunden hat es nur ein Blick auf einen Screenshot.
+
+  **Es ist seither dreimal passiert**, und die drei zeigen, wie breit die Falle
+  ist: `.menu-item { display: flex }` hätte die Menüzeilen, die es nur in einem
+  Modus gibt, als leere Streifen stehen lassen; `.account-pane { display: grid }`
+  hat alle fünf Bereiche des Kontodialogs übereinandergestapelt gezeigt; und
+  `#campaign { display: grid }` hat die Sperre von `renderNotice()` seit jeher
+  ins Leere laufen lassen — unbemerkt nur deshalb, weil dieser Kasten immer
+  zugleich *leer* ist, wenn er versteckt wird. **Jetzt fängt es ein Test**:
+  `lint.js` sammelt jedes Element, das im Markup oder aus dem Code heraus
+  versteckt wird, und verlangt für jede `#id`- oder `.klasse`-Regel mit
+  `display` eine `[hidden]`-Gegenregel. Der Browser-Test prüft dieselbe Sache
+  am berechneten `display` (`visible()` in `test/selftest.html`).
+
+* **Ein `getElementById`, das ins Leere greift, tötet die ganze App.**
+  `bind()` hängt Listener an die Ergebnisse, eine fehlende Id wirft also
+  während des Starts und übrig bleibt eine leere Seite — kein Bogen, kein Menü,
+  kein Hinweis. Eine umbenannte oder vergessene Id ist genau das, was eine neue
+  Menüzeile einlädt. **Jetzt fängt es ein Test**: `lint.js` vergleicht jedes
+  `getElementById("…")` in `core.js`, `widgets.js` und `sync.js` mit den Ids in
+  `index.html`.
+
+  **Und einmal ist es trotzdem durchgerutscht**, weil die Id nicht im Aufruf
+  stand, sondern in einer Liste daneben:
+  `["btn-new", …].forEach(id => getElementById(id).hidden = true)`. Beim
+  Ausbau von „Alle exportieren“ blieb `btn-export-all` in genau so einer Liste
+  stehen; `bootShareView()` starb auf halbem Weg, vier Menüzeilen waren
+  versteckt, kein Bogen auf dem Schirm — und jede Prüfung war grün. Der Test
+  dafür sucht jetzt nach der **Form** (eine Liste von Zeichenketten, über die
+  ein `forEach` läuft, in dem ein Element nachgeschlagen wird), nicht nach
+  einer Namenskonvention: `el()` nimmt bare Klassennamen, `"menu-badge"` sieht
+  also aus wie eine Id und ist keine. Und noch eine Lehre aus derselben
+  halben Stunde: der erste Anlauf des Wächters las das `forEach`-Fenster
+  **bis zur ersten schließenden Klammer** — die kommt aber schon bei
+  `function (id)`, also sah er nie einen Rumpf und meldete brav „ok“, während
+  der Fehler danebenstand. Ein Wächter, der nicht sabotage-getestet ist, ist
+  kein Wächter.
+
 * **Ein Bogen muss kein eigenes PDF sein.** Bei MC39 gibt es keinen
   Kampagnenbogen zum Herunterladen, und der erste Eindruck war deshalb „diese
   Kampagne hat keinen Bogen“ — sie hat einen, auf der **Rückseite des
@@ -490,3 +527,64 @@ nichts übrig ist.
   Merksatz: der Wächter darf kein plausibler Kampagnenname sein.
 * **Die Suite dauert.** Im Hintergrund starten, nicht in ein Timeout laufen
   lassen, und die **Zahl** der Zusicherungen lesen, nicht nur die Fehlerzahl.
+* **Das Flag-Byte der Nutzlast ist eine Einbahnstraße.** `#log=` und
+  `#migrate=` teilen eine Kodierung, und ihr erstes Byte sagt, wie der Rest zu
+  lesen ist. Ein älterer Build liest **alles außer `d`** als Rohtext, scheitert
+  danach am `JSON.parse` und verwirft den Link **still** — kein Hinweis, keine
+  Meldung, der Bogen kommt einfach nicht an. Wer ein neues Flag einführt,
+  nimmt also jedem schon ausgelieferten Build die Möglichkeit zu sagen, was los
+  ist; und zwei Geräte auf verschiedenen Versionen sind hier der Normalfall.
+  Deshalb ist eine Ersparnis von zehn oder zwanzig Prozent kein Grund für ein
+  neues Format. Gemessen ist der Vorrat ohnehin da: die längste Nutzlast eines
+  realistischen Bogens liegt bei 708 Zeichen, `SHARE_LINK_WARN` bei 2000.
+* **Ein iframe der fremden Origin liest deren `localStorage` nicht.** Für einen
+  Umzug auf eine neue Adresse ist der naheliegende Weg, die neue Seite bettet
+  die alte ein und lässt sie ihren Speicher per `postMessage` hochschicken. Das
+  funktioniert nicht mehr: alle drei Browserfamilien partitionieren den
+  Speicher eingebetteter Drittanbieter-Frames, das iframe bekommt also einen
+  leeren, eigenen. Die Storage Access API hilft für Cookies, nicht hierfür.
+  Deshalb geht der Umzug über `#migrate=` — dabei ist die alte Origin
+  **Hauptseite** und liest ihren eigenen Speicher. Und in derselben Ecke liegt
+  die zweite Falle: **erst umziehen, dann umleiten.** Eine Weiterleitung von
+  der alten Adresse macht die alten Bögen unerreichbar, weil sich dort keine
+  Seite mehr laden lässt, die sie lesen könnte.
+
+---
+
+## Das Backend — Konten, Abgleich, geteilte Ansicht
+
+Seit `api/` ist dies **kein rein statisches Projekt mehr**, aber die statische
+Hälfte bleibt vollwertig: ohne erreichbares Backend blendet `sync.js` seinen
+Menüabschnitt aus, und die App ist exakt das, was sie vorher war — offline,
+über `file://`, ohne Konto, mit `#log=`. **Diese Eigenschaft ist nicht
+verhandelbar**, und die Testfälle `account` und `viewshare` laufen genau in
+diesem Zustand, weil der Testserver kein PHP kann.
+
+* **Der Server normalisiert nie.** Er liest aus einem Bogen genau `id` und
+  `updatedAt` und legt den Rest Byte für Byte ab — dieselbe Doktrin wie bei
+  „Bögen, die diese Version nicht lesen kann“. Wer dort JSON dekodiert und neu
+  kodiert, sortiert Schlüssel um und schreibt Zahlen anders, und die
+  aufgeräumte Fassung wandert zurück auf das Gerät, das sie noch richtig lesen
+  konnte.
+* **Die Abgleichsregel ist die von `importBundle()`**: die jüngere Fassung nach
+  `updatedAt` gewinnt, zusammengeführt wird nichts. Kein zweites Regelwerk
+  daneben aufmachen.
+* **Erst lokal speichern, dann hochladen.** Ein Netzfehler darf nie eine
+  Eintragung kosten und wird mitten im Spiel auch nicht gemeldet. `sync.js`
+  hängt deshalb an `APP.onChange` und nicht im Speicherpfad.
+* **`APP` ist die einzige Naht.** `core.js` kennt die Kontoschicht nur über
+  `window.APP` (das es selbst veröffentlicht) und ein optionales
+  `window.SYNC`. Nichts anderes greift zwischen die beiden.
+* **PHP lässt sich hier nicht ausführen** — auf dieser Maschine ist kein
+  Interpreter installiert. `api/selftest.php` ist der Ersatz: nach dem
+  Hochladen einmal aufrufen, dann den Token wieder aus `config.php` nehmen.
+* Alles Betriebliche — Verzeichnisse, `.htaccess`, nginx, Mail, DSGVO, was
+  schiefgeht — steht in `docs/BETRIEB.md` und **nicht** in der README.
+* **`legal.html` beschreibt den Code, nicht eine Vorlage.** Wer am Backend
+  etwas ändert, das dort erwähnt ist — ein neues Feld in `users`, eine andere
+  Sitzungsdauer, ein weiterer Fremddienst —, ändert die Datenschutzerklärung
+  mit. Sie ist derselbe Fall wie `helpDe`/`helpEn`: ein Text, der etwas über
+  das Programm behauptet und dadurch zur Lüge wird, wenn das Programm sich
+  bewegt. `lint.js` prüft nur, dass beide Sprachen gleich viele Abschnitte
+  haben und kein `[[PLATZHALTER]]` mehr drinsteht — den Inhalt prüft niemand
+  außer dem nächsten Leser.

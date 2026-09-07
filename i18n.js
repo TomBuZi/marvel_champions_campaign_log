@@ -69,6 +69,21 @@ window.I18N = {
     importSameNameConfirm: "Es gibt schon einen Bogen namens „%s“. OK überschreibt ihn, Abbrechen legt einen zweiten daneben an.",
     loadFromLinkConfirm: "Dieser Link enthält einen Kampagnenbogen. Als neuen Bogen übernehmen?",
 
+    /* Eine Datei mit mehreren Bögen darin — aus einem Umzug („#migrate=“) oder
+       von Hand hereingereicht. Geschrieben wird eine solche Datei hier nicht
+       mehr, gelesen schon. Einzahl und Mehrzahl stehen getrennt, weil beide
+       Sprachen das Hauptwort beugen und „1 Bögen“ auffällt.
+       „%s“ = Anzahl der Bögen. */
+    importBundleConfirm: "Diese Datei enthält %s Bögen. Alle übernehmen?",
+    importBundleDoneOne: "Ein Bogen übernommen.",
+    importBundleDone: "%s Bögen übernommen.",
+    /* Zweiter Satz, nur wenn etwas liegen blieb. Er sagt den Grund, weil
+       „übersprungen“ allein wie ein Fehler aussieht. */
+    importBundleSkippedOne: "Ein Bogen blieb unverändert — er war hier schon aktueller.",
+    importBundleSkipped: "%s Bögen blieben unverändert — sie waren hier schon aktueller.",
+    importBundleEmpty: "Diese Datei enthält keine Bögen.",
+    importBundleFuture: "Diese Datei wurde mit einer neueren Version der App geschrieben und lässt sich hier nicht lesen. Lade die Seite neu, um eine neuere Version zu bekommen — die Datei selbst bleibt unverändert.",
+
     futureSchemaWarning: "Dieser Bogen wurde mit einer neueren Version der App gespeichert und kann hier nicht angezeigt werden. Er bleibt unverändert erhalten — lade die Seite neu, um eine neuere Version zu bekommen. Wechseln, Exportieren, Teilen und Löschen funktionieren weiterhin.",
     /* "%s" = Kennung der unbekannten Kampagne. */
     unknownCampaignWarning: "Dieser Bogen gehört zur Kampagne „%s“, die diese Version der App nicht kennt. Er bleibt unverändert erhalten — lade die Seite neu, um eine neuere Version zu bekommen. Wechseln, Exportieren, Teilen und Löschen funktionieren weiterhin.",
@@ -115,13 +130,85 @@ window.I18N = {
     helpStrikeH: "Erledigt markieren",
     helpStrikeP: "Eine Tilde „~“ am Anfang eines Listeneintrags streicht ihn durch, ohne ihn zu löschen. Beim Hineinklicken erscheint der Rohtext wieder.",
     helpShareH: "Weitergeben",
-    helpShareP: "„Exportieren“ legt eine JSON-Datei ab, „Importieren“ liest sie zurück — auch in einem anderen Browser oder auf einem anderen Gerät. „Link teilen“ packt den ganzen Bogen komprimiert in die Adresse; bequem, bei langen Bögen aber unhandlich.",
+    helpShareP: "„Exportieren“ legt den aktiven Bogen als JSON-Datei ab, „Importieren“ liest sie zurück — auch in einem anderen Browser oder auf einem anderen Gerät. „Importieren“ nimmt auch eine Datei mit mehreren Bögen darin an: dann wird nur einmal gefragt und danach nach Datum entschieden, ein Bogen, der hier schon aktueller ist, bleibt unverändert stehen. „Link teilen“ gibt einen kurzen Link heraus, sobald du angemeldet bist — er zeigt immer den aktuellen Stand und bleibt die ganze Kampagne über derselbe. Ohne Konto steckt stattdessen der ganze Bogen komprimiert in der Adresse: das braucht keinen Server, wird bei langen Bögen aber unhandlich.",
+    helpAccountH: "Konto",
+    helpAccountP: "Ein Konto ist freiwillig und ändert nichts daran, wie der Bogen gespeichert wird: er liegt weiterhin zuerst im Browser, und alles funktioniert auch ohne Netz. Angemeldet kommt eine Kopie dazu, sodass derselbe Bogen auf Handy und Rechner steht. Welche Fassung gilt, entscheidet das Änderungsdatum — die jüngere gewinnt, ganz wie beim Import einer Datei. Zusammengeführt wird nichts: wer gleichzeitig auf zwei Geräten am selben Bogen tippt, verliert die ältere Eingabe. Abmelden löscht keinen Bogen, und ein gelöschtes Konto nimmt nur die Kopie auf dem Server mit; die Bögen in diesem Browser bleiben.",
     helpPrintH: "Drucken",
     helpPrintP: "„Drucken“ erzeugt eine reine Textfassung des aktiven Bogens in Schwarzweiß. Gedruckt wird nicht die Bildschirmansicht, damit nichts abgeschnitten wird.",
     helpLangThemeH: "Sprache und Design",
     helpLangThemeP: "Sprache und hell/dunkel stehen im Menü unter „Ansicht“ und bleiben für diesen Browser gespeichert. Ohne eigene Wahl folgt die Sprache dem Browser und das Design der Systemeinstellung. Ein Link kann die Sprache mitbringen: „/de/“ oder „/en/“ am Ende der Adresse — oder „?lang=de“ bzw. „?lang=en“ — stellt sie beim Aufrufen ein und merkt sie sich.",
     helpLegalH: "Rechtliches",
     helpLegalP: "Inoffizielles Fan-Projekt. Wiedergegeben werden nur Namen und die Feldbezeichnungen des Bogens — keine Logos, Illustrationen oder Kartentexte.",
+
+    /* Konto und Abgleich. Die Zeile im Menü trägt entweder „Anmelden …“ oder
+       den Benutzernamen, deshalb steht hier nur der eine Fall. */
+    menuAccount: "Konto",
+    accountTitle: "Konto",
+    accountSignIn: "Anmelden …",
+    accountLogin: "Anmelden",
+    accountLoginName: "Benutzername oder E-Mail",
+    accountLoginLink: "Ich habe schon ein Konto",
+    accountPassword: "Passwort",
+    accountPasswordNew: "Passwort (mindestens 12 Zeichen)",
+    accountPasswordCurrent: "Aktuelles Passwort",
+    accountUsername: "Benutzername",
+    accountEmail: "E-Mail",
+    accountRegister: "Konto anlegen",
+    accountRegisterLink: "Konto anlegen",
+    accountRegisterHint: "Die Adresse wird nur gebraucht, um ein vergessenes Passwort zurückzusetzen. Es geht keine Post an sie, außer du fragst danach.",
+    accountForgotLink: "Passwort vergessen?",
+    accountForgotHint: "Trag die Adresse ein, mit der das Konto angelegt wurde. Wir schicken einen Link, der eine Stunde lang gilt.",
+    accountForgotSend: "Link schicken",
+    /* Bewusst ohne Aussage darüber, ob es die Adresse gibt: die Antwort wäre
+       sonst eine Auskunft darüber, wer hier ein Konto hat. */
+    accountForgotSent: "Wenn es zu dieser Adresse ein Konto gibt, ist der Link unterwegs. Sieh auch im Spam-Ordner nach.",
+    accountResetHint: "Setz jetzt ein neues Passwort. Damit werden alle anderen angemeldeten Geräte abgemeldet.",
+    accountResetSave: "Neues Passwort setzen",
+    accountResetDone: "Passwort gesetzt und angemeldet.",
+    accountChangeHint: "Ein Wechsel meldet alle anderen Geräte ab — dieses hier bleibt angemeldet.",
+    accountChangeSave: "Passwort ändern",
+    accountChangeDone: "Passwort geändert.",
+    accountLogout: "Abmelden",
+    accountLoggedOut: "Abgemeldet. Die Bögen in diesem Browser bleiben, wo sie sind.",
+    accountSyncNow: "Jetzt abgleichen",
+    accountSyncing: "Wird abgeglichen …",
+    accountSyncDone: "Abgeglichen.",
+    accountSyncNever: "Seit dem Öffnen noch nicht abgeglichen.",
+    /* „%s“ = Uhrzeit des letzten Abgleichs. */
+    accountSyncedAt: "Zuletzt abgeglichen um %s.",
+    accountWorking: "Einen Moment …",
+    accountDelete: "Konto löschen …",
+    accountDeleteHint: "Löscht das Konto und die Kopie der Bögen auf dem Server, sofort und endgültig. Die Bögen in diesem Browser bleiben erhalten.",
+    accountDeletePrompt: "Zum Löschen des Kontos bitte das Passwort eingeben:",
+    accountDeleteDone: "Konto gelöscht. Die Bögen in diesem Browser sind unberührt.",
+
+    /* Fehler vom Server. Der Server antwortet mit einem Code, die Sätze stehen
+       hier — sonst bekäme ein deutscher Bogen englische Fehlermeldungen. */
+    errBadCredentials: "Benutzername oder Passwort stimmt nicht.",
+    errBadUsername: "Der Benutzername braucht 3 bis 32 Zeichen und darf kein „@“ enthalten.",
+    errBadEmail: "Das ist keine brauchbare E-Mail-Adresse.",
+    errBadPassword: "Das Passwort braucht mindestens 12 Zeichen.",
+    errUsernameTaken: "Dieser Benutzername ist vergeben.",
+    errEmailTaken: "Zu dieser Adresse gibt es schon ein Konto.",
+    errBadToken: "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
+    errRateLimited: "Zu viele Versuche. Probier es in einer Viertelstunde noch einmal.",
+    errTooManySheets: "Dieses Konto hat die größtmögliche Zahl an Bögen erreicht.",
+    errSheetTooLarge: "Dieser Bogen ist zu groß für den Server.",
+    errNotLoggedIn: "Die Anmeldung ist abgelaufen. Bitte melde dich neu an.",
+    errOffline: "Der Server ist gerade nicht erreichbar. Der Bogen ist trotzdem gespeichert — hier im Browser.",
+    errUnknown: "Da ist etwas schiefgegangen. Probier es noch einmal.",
+
+    /* Geteilter Bogen, nur zum Ansehen. */
+    adoptLog: "Als eigenen Bogen übernehmen",
+    viewOffline: "Dieser geteilte Bogen lässt sich gerade nicht laden. Vielleicht ist das Netz weg oder der Server antwortet nicht — versuch es später noch einmal.",
+    viewGone: "Diesen geteilten Bogen gibt es nicht (mehr). Der Link wurde zurückgezogen oder der Bogen gelöscht.",
+    viewFuture: "Dieser Bogen wurde mit einer neueren Version der App geschrieben und lässt sich hier nicht anzeigen. Lade die Seite neu, um eine neuere Version zu bekommen.",
+
+    /* Der Fußzeilen-Link auf legal.html und der Hinweis im
+       Registrierungsbereich. */
+    privacy: "Datenschutz",
+    privacyTitle: "Was gespeichert wird, was nicht, und welche Rechte du hast",
+    accountPrivacyLink: "Wie mit deinen Daten umgegangen wird",
 
     contactLead: "Fehler gefunden oder ein Wunsch?",
     contactTitle: "Fehler melden oder einen Änderungswunsch schicken",
@@ -185,6 +272,19 @@ window.I18N = {
     importSameNameConfirm: "There is already a log named “%s”. OK overwrites it, Cancel adds a second one alongside.",
     loadFromLinkConfirm: "This link carries a campaign log. Take it over as a new log?",
 
+    /* Bulk export and bulk import. Singular and plural are separate keys
+       because both languages inflect the noun and "1 logs" shows.
+       "%s" = number of logs. */
+    importBundleConfirm: "This file holds %s logs. Take all of them over?",
+    importBundleDoneOne: "One log taken over.",
+    importBundleDone: "%s logs taken over.",
+    /* A second sentence, only when something was left behind. It says why,
+       because "skipped" on its own reads like a failure. */
+    importBundleSkippedOne: "One log was left unchanged — the copy here was already newer.",
+    importBundleSkipped: "%s logs were left unchanged — the copies here were already newer.",
+    importBundleEmpty: "This file holds no logs.",
+    importBundleFuture: "This file was written by a newer version of the app and cannot be read here. Reload the page to get a newer version — the file itself stays unchanged.",
+
     futureSchemaWarning: "This log was saved by a newer version of the app and cannot be shown here. It is kept unchanged — reload the page to get a newer version. Switching, exporting, sharing and deleting still work.",
     unknownCampaignWarning: "This log belongs to the campaign “%s”, which this version of the app does not know. It is kept unchanged — reload the page to get a newer version. Switching, exporting, sharing and deleting still work.",
     futureStateWarning: "This log uses a newer edition of the “%s” campaign than this version of the app. It is kept unchanged — reload the page to get a newer version. Switching, exporting, sharing and deleting still work.",
@@ -229,13 +329,84 @@ window.I18N = {
     helpStrikeH: "Marking things done",
     helpStrikeP: "A leading tilde “~” on a list entry strikes it through without deleting it. Clicking into the field brings the raw text back.",
     helpShareH: "Passing it on",
-    helpShareP: "“Export” writes a JSON file, “Import” reads it back — in another browser or on another device too. “Share link” packs the whole log, compressed, into the address; convenient, but unwieldy for a long log.",
+    helpShareP: "“Export” writes the active log as a JSON file, “Import” reads it back — in another browser or on another device too. “Import” also takes a file with several logs in it: you are asked once, and the date decides after that, so a log that is already newer here stays as it is. “Share link” hands out a short link once you are signed in — it always shows the current state and stays the same address for the whole campaign. Without an account the whole log travels inside the address instead, compressed: that needs no server, but gets unwieldy for a long log.",
+    helpAccountH: "Account",
+    helpAccountP: "An account is optional and changes nothing about how a log is stored: it still goes into this browser first, and everything still works with no network at all. Signed in, a copy is kept as well, so the same log is on your phone and on your computer. Which version counts is decided by the change date — the newer one wins, exactly as it does when you import a file. Nothing is merged: typing on the same log on two devices at once loses the older entry. Signing out deletes no log, and deleting the account only takes the copy on the server with it; the logs in this browser stay.",
     helpPrintH: "Printing",
     helpPrintP: "“Print” builds a plain black-and-white text version of the active log. The screen view is not printed, so nothing gets clipped.",
     helpLangThemeH: "Language and theme",
     helpLangThemeP: "Language and light/dark live in the menu under “View” and are remembered for this browser. Without an explicit choice the language follows the browser and the theme follows the system setting. A link can carry the language along: “/de/” or “/en/” at the end of the address — or “?lang=de” / “?lang=en” — sets it on arrival and is remembered.",
     helpLegalH: "Legal",
     helpLegalP: "Unofficial fan project. Only names and the field labels of the sheet are reproduced — no logos, artwork or card text.",
+
+    /* Account and sync. The menu row carries either "Sign in …" or the
+       username, so only the one case is a string here. */
+    menuAccount: "Account",
+    accountTitle: "Account",
+    accountSignIn: "Sign in …",
+    accountLogin: "Sign in",
+    accountLoginName: "Username or e-mail",
+    accountLoginLink: "I already have an account",
+    accountPassword: "Password",
+    accountPasswordNew: "Password (at least 12 characters)",
+    accountPasswordCurrent: "Current password",
+    accountUsername: "Username",
+    accountEmail: "E-mail",
+    accountRegister: "Create account",
+    accountRegisterLink: "Create account",
+    accountRegisterHint: "The address is only needed to reset a forgotten password. No mail goes to it unless you ask for one.",
+    accountForgotLink: "Forgotten your password?",
+    accountForgotHint: "Enter the address the account was created with. We send a link that is good for an hour.",
+    accountForgotSend: "Send the link",
+    /* Deliberately says nothing about whether the address exists: the answer
+       would otherwise be a way of asking who has an account here. */
+    accountForgotSent: "If there is an account for that address, the link is on its way. Check the spam folder too.",
+    accountResetHint: "Set a new password now. This signs out every other device.",
+    accountResetSave: "Set the new password",
+    accountResetDone: "Password set, and you are signed in.",
+    accountChangeHint: "Changing it signs out every other device — this one stays signed in.",
+    accountChangeSave: "Change password",
+    accountChangeDone: "Password changed.",
+    accountLogout: "Sign out",
+    accountLoggedOut: "Signed out. The logs in this browser stay where they are.",
+    accountSyncNow: "Sync now",
+    accountSyncing: "Syncing …",
+    accountSyncDone: "In sync.",
+    accountSyncNever: "Not synced since this page was opened.",
+    /* "%s" = the time of the last sync. */
+    accountSyncedAt: "Last synced at %s.",
+    accountWorking: "One moment …",
+    accountDelete: "Delete account …",
+    accountDeleteHint: "Deletes the account and the server's copy of your logs, at once and for good. The logs in this browser are kept.",
+    accountDeletePrompt: "Enter your password to delete the account:",
+    accountDeleteDone: "Account deleted. The logs in this browser are untouched.",
+
+    /* Errors from the server. The server answers with a code and the sentences
+       live here — otherwise a German sheet would get English error messages. */
+    errBadCredentials: "That username or password is wrong.",
+    errBadUsername: "A username needs 3 to 32 characters and cannot contain “@”.",
+    errBadEmail: "That is not a usable e-mail address.",
+    errBadPassword: "A password needs at least 12 characters.",
+    errUsernameTaken: "That username is taken.",
+    errEmailTaken: "That address already has an account.",
+    errBadToken: "This link has expired or has already been used. Ask for a new one.",
+    errRateLimited: "Too many attempts. Try again in a quarter of an hour.",
+    errTooManySheets: "This account holds the largest number of logs it can.",
+    errSheetTooLarge: "This log is too large for the server.",
+    errNotLoggedIn: "Your session has expired. Please sign in again.",
+    errOffline: "The server cannot be reached right now. The log is saved all the same — here in the browser.",
+    errUnknown: "Something went wrong. Please try again.",
+
+    /* A shared log, for reading only. */
+    adoptLog: "Take a copy of this log",
+    viewOffline: "This shared log cannot be loaded right now. The network may be down or the server may not be answering — try again later.",
+    viewGone: "This shared log does not exist (any more). The link was revoked or the log was deleted.",
+    viewFuture: "This log was written by a newer version of the app and cannot be shown here. Reload the page to get a newer version.",
+
+    /* The footer link to legal.html and the note in the register pane. */
+    privacy: "Privacy",
+    privacyTitle: "What is stored, what is not, and what rights you have",
+    accountPrivacyLink: "How your data is handled",
 
     contactLead: "Found a bug or have a wish?",
     contactTitle: "Report a bug or send a change request",

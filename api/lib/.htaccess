@@ -1,0 +1,4 @@
+# Nothing in here is ever requested directly; index.php requires it. Denying the
+# whole directory is one rule instead of one per file, and it does not go stale
+# when a file is added.
+Require all denied

@@ -416,9 +416,14 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
   nicht nur die, die man schon spielt. Wer die Zeile aus Versehen erwischt, bricht ab und hat nichts
   angerichtet; die Auswahl springt vorher schon auf den Bogen zurück, der
   wirklich offen ist.
-* **Automatisch gespeichert** im Speicher des Browsers — kein Server, kein Konto,
-  keine Übertragung irgendwohin. Der Bogen verlässt das Gerät nur, wenn man ihn
-  exportiert oder teilt.
+* **Automatisch gespeichert** im Speicher des Browsers. Ohne Konto verlässt der
+  Bogen das Gerät nur, wenn man ihn exportiert oder teilt — und die App läuft
+  dann weiterhin offline und direkt von der Festplatte.
+* **Konto, wenn man eines will** — freiwillig, und es ändert nichts daran, wie
+  gespeichert wird: der Bogen geht weiterhin zuerst in den Browser, hochgeladen
+  wird danach. Angemeldet steht derselbe Bogen auf Handy und Rechner, und der
+  Teilen-Knopf gibt einen **kurzen Link** heraus, der immer den aktuellen Stand
+  zeigt. Siehe [Konto und Abgleich](#konto-und-abgleich).
 * **Deck von MarvelCDB verknüpfen**: ins Identitätsfeld darf statt eines
   Heldennamens auch eine Deck-Kennung (`1213577`) oder der ganze Link. Der Bogen
   merkt sich die Kennung, zeigt darunter einen Link auf das Deck und trägt den
@@ -428,8 +433,14 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
   insbesondere nichts vom Bogen. Ohne Netz, bei einem privaten Deck oder einer
   falschen Kennung bleibt der Link trotzdem stehen; den Namen trägt man dann
   selbst ein, nachdem man die Verknüpfung gelöst hat.
-* **Export / Import** als JSON, und **Link teilen**: der komplette Bogen steckt
-  komprimiert in der Adresse. Der Teilen-Knopf steht oben rechts in der Leiste und
+* **Export / Import** als JSON. „Exportieren“ schreibt den aktiven Bogen;
+  „Importieren“ liest sowohl eine solche Einzeldatei als auch eine mit mehreren
+  Bögen darin, es gibt deshalb bewusst keine zweite Import-Zeile. Kommen mehrere
+  Bögen auf einmal, wird **einmal** gefragt und danach nach Datum entschieden:
+  ein Bogen, der hier schon aktueller ist, bleibt unverändert stehen. Einen
+  Sammel-Export gibt es nicht — geschrieben wird immer ein Bogen, gelesen
+  beides. Und **Link teilen**: der
+  komplette Bogen steckt komprimiert in der Adresse. Der Teilen-Knopf steht oben rechts in der Leiste und
   nicht im Menü — er ist die eine Handlung, die man mitten im Spiel braucht, und
   es gibt ihn deshalb genau einmal. Was er tut, hängt am Gerät: auf einem Zeigegerät
   landet der Link in der Zwischenablage, auf einem Touchgerät öffnet er das
@@ -573,7 +584,8 @@ der Stubs ein `<script src>` oder ein Stylesheet auftaucht, schlägt die Prüfun
 
 Das Ziel nennt `index.html` ausdrücklich, damit es auch über `file://` funktioniert —
 dort ist eine Verzeichnisadresse ein Listing, keine Seite. `location.replace` nimmt ein
-angehängtes `#log=…` mit und hinterlässt keinen zusätzlichen Schritt im Verlauf.
+angehängtes Fragment mit — `#log=…` wie `#migrate=…` — und hinterlässt keinen
+zusätzlichen Schritt im Verlauf.
 
 Am Pfad hängt nur die Sprache, nicht die Daten: `localStorage` gehört zum **Origin**,
 nicht zum Verzeichnis — ein Bogen, der unter `/en/` angelegt wurde, ist unter `/`
@@ -584,7 +596,7 @@ Bogen, keine Ansicht, und der Empfänger bleibt bei seiner eigenen Sprache.
 
 ## Speicherkonzept
 
-Alles liegt in `localStorage` dieses Browsers, unter fünf Schlüsseln:
+Alles liegt in `localStorage` dieses Browsers, unter diesen Schlüsseln:
 
 | Schlüssel | Inhalt |
 |---|---|
@@ -593,6 +605,7 @@ Alles liegt in `localStorage` dieses Browsers, unter fünf Schlüsseln:
 | `mcclog:lang` | `de` oder `en` |
 | `mcclog:theme` | `light`, `dark` oder nicht gesetzt (System folgen) |
 | `mcclog:exported` | wann welcher Bogen auf **diesem Gerät** zuletzt exportiert wurde |
+| `mcclog:deleted` | welcher Bogen auf **diesem Gerät** gelöscht wurde, und wann |
 
 Der Browser-Speicher ist **kein Langzeitarchiv**: Browser räumen ihn unter Platzmangel
 auf, und iOS-Safari leert ihn nach sieben Tagen ohne Besuch — genau der Rhythmus einer
@@ -631,6 +644,139 @@ Gerät weiterwandern, das den Bogen noch richtig lesen kann. Dasselbe gilt beim 
 eine plausible, aber hier nicht darstellbare Datei wird verbatim gespeichert statt
 abgelehnt — sie ist womöglich die einzige Kopie.
 
+### Mehrere Bögen in einer Datei
+
+Es gibt einen Container, der alle Bögen auf einmal fasst. Diese App **liest** ihn
+— aus einer Datei oder als Nutzlast eines Umzugs (`#migrate=`) — und **schreibt**
+ihn nicht: einen Sammel-Export gibt es bewusst nicht mehr. Die Form steht
+trotzdem hier, denn sie ist ein Vertrag mit dem, was ihn erzeugt:
+
+```json
+{ "mcclog": 1, "exportedAt": "2026-09-04T…", "logs": { "<id>": { … }, … } }
+```
+
+`mcclog` ist Kennzeichen und Version in einem: es sagt, dass die Datei von hier stammt,
+und welche Form sie hat. Eine **höhere** Zahl wird beim Namen abgelehnt („aus einer
+neueren Version“) und nicht als Lesefehler — dieselbe Höflichkeit, die ein Bogen mit
+unbekannter `schemaVersion` bekommt, denn „neuer als ich“ ist eine Auskunft, mit der
+sich etwas anfangen lässt, „unlesbar“ nicht.
+
+`logs` behält die **Speicherform**, also die Ablage nach Id, keine Liste. Das ist kein
+Zufall: in den ältesten Bögen existierte die Id **nur** als Schlüssel, und eine
+Umwandlung in eine Liste müsste eine Id in einen Blob schreiben, den wir laut
+[Bögen, die diese Version nicht lesen kann](#bögen-die-diese-version-nicht-lesen-kann)
+nicht anfassen dürfen. Gelesen wird trotzdem beides, denn eine handbearbeitete Datei
+kommt vor.
+
+Beim Einlesen wird **nicht** je Bogen gefragt. Bei vierzig Bögen wären das vierzig
+Dialoge, und jede Antwort wäre dieselbe. Also einmal fragen und danach eine feste
+Regel:
+
+* ein Bogen, den es hier noch nicht gibt, kommt dazu;
+* ein Bogen, den es hier schon gibt, wird nur überschrieben, wenn der
+  **hereinkommende neuer** ist (`updatedAt`) — ein Umzug darf weder hier getane Arbeit
+  zurückdrehen noch die weiter fortgeschrittene Kopie stillschweigend fallen lassen;
+* ein **gleichnamiger** Bogen mit anderer Id landet unangetastet daneben. Umbenennen
+  ist ein Klick, ein falsch verschmolzener Bogen ist nicht mehr zu trennen.
+
+Zeitstempel bleiben dabei stehen, denn ein Umzug ist keine Änderung: „jetzt“ auf
+vierzig Bögen zu stempeln würde genau das Feld zerstören, nach dem die Regel
+entscheidet — und zwar beim ersten Import. Was passiert ist, meldet die App mit
+**Zahlen**; ein Umzug, der „5 Bögen“ sagt und drei davon still überspringt, wäre
+schlimmer als einer, der sich verweigert.
+
+### Umzug auf eine andere Adresse
+
+`localStorage` gehört zum **Origin** — Schema, Host und Port —, nicht zum Pfad. Ein
+Wechsel von `/marvel_champions_campaign_log/` nach `/anderer-pfad/` auf demselben Host
+lässt die Bögen also stehen; eine eigene Domain, ein Wechsel zwischen `http` und
+`https` oder ein `www.` davor sind eine **neue, leere** Origin. (Die Kehrseite: alle
+Project Pages eines Kontos teilen einen Speicher. Dass hier nichts kollidiert, liegt am
+`mcclog:`-Präfix aller Schlüssel.)
+
+Deshalb liest die App ein zweites Fragment: **`#migrate=<nutzlast>`** trägt einen
+ganzen Container herüber, in derselben Kodierung wie `#log=` (deflate-raw, base64url,
+Flag-Byte). Das ist die **empfangende** Hälfte eines Umzugs. Die sendende ist eine
+Seite, die an der alten Adresse zurückbleibt, den eigenen Speicher liest und
+hierher weiterleitet; sie braucht von hier nichts als diesen Schlüssel.
+
+Gemessen an den ausgefüllten Beispielbögen aus `test/seed.html`: elf verschiedene
+Bögen ergeben **3488 Zeichen** Nutzlast — einzeln kodiert wären es 5981, denn mehrere
+Bögen in einem Deflate-Block teilen sich das Wörterbuch. Bei mehreren Durchgängen
+derselben Kampagnen zahlt sich das noch stärker aus: dieselben elf Bögen achtmal
+wiederholt sind 67 KB JSON und **5004 Zeichen** Nutzlast. Die Nutzlast wächst also weit
+langsamer als die Sammlung. Ein Fragment erreicht keinen Server, also greift auch keine
+8-KB-Grenze.
+
+Zwei Fallstricke, die dabei Zeit kosten:
+
+* **Kein iframe mit `postMessage`.** Der naheliegende Weg — die neue Seite bettet die
+  alte Origin ein und lässt sie ihren Speicher hochschicken — funktioniert nicht mehr:
+  alle Browserfamilien partitionieren den Speicher eingebetteter Drittanbieter-Frames,
+  das iframe bekommt also einen leeren, eigenen `localStorage`. Der Fragment-Weg
+  umgeht das, weil die alte Origin dabei **Hauptseite** ist.
+* **Erst umziehen, dann umleiten.** Eine Weiterleitung von der alten Adresse macht die
+  alten Bögen unerreichbar: sie liegen weiter in der alten Origin, aber es lässt sich
+  dort keine Seite mehr laden, die sie lesen könnte.
+
+### Konto und Abgleich
+
+Ein Konto ist **freiwillig und additiv**. Ohne eines ist die App genau das, was
+sie vorher war — kein Server, keine Übertragung, offline und über `file://`
+lauffähig. `sync.js` fragt beim Start einmal `api/auth/me`; kommt dort keine
+JSON-Antwort, blendet es seinen ganzen Menüabschnitt aus und schweigt.
+
+Die Regel des Abgleichs ist **eine**, und es ist dieselbe, die `importBundle()`
+seit jeher auf Dateien anwendet: die jüngere Fassung nach `updatedAt` gewinnt.
+
+* Gespeichert wird **immer zuerst lokal**, hochgeladen danach. Ein Netzfehler
+  kostet nie eine Eintragung; er wird mitten im Spiel auch nicht gemeldet.
+* **Zusammengeführt wird nichts.** Wer gleichzeitig auf zwei Geräten am selben
+  Bogen tippt, verliert die ältere Eingabe. Das ist Absicht: die Geräte stehen
+  am selben Tisch, die Fassungen liegen Sekunden auseinander, und eine feldweise
+  Verschmelzung erfände einen dritten Stand, den niemand eingetragen hat.
+* Der Server **normalisiert nie**. Er liest aus einem Bogen genau zwei Felder
+  (`id` und `updatedAt`) und legt den Rest Byte für Byte ab — dieselbe Doktrin
+  wie bei [Bögen, die diese Version nicht lesen
+  kann](#bögen-die-diese-version-nicht-lesen-kann), und aus demselben Grund:
+  zwei Geräte auf verschiedenen App-Versionen sind hier der Normalfall.
+* Ein gelöschter Bogen hinterlässt **zwei Grabsteine**, und beide sind nötig.
+  Auf dem Server, damit ein Gerät, das eine Woche offline war, „woanders
+  gelöscht“ von „hier noch nicht hochgeladen“ unterscheiden kann — eine
+  fehlende Zeile sagt beides nicht. Und **lokal** unter `mcclog:deleted`,
+  damit die Löschung überhaupt beim Server ankommt: ohne sie sieht der nächste
+  Abgleich einen Bogen, den der Server hat und dieser Browser nicht, und holt
+  ihn arglos zurück. Ein Bogen, der von den Toten wiederkommt, ist das
+  Schlimmste, was ein Abgleich anrichten kann. Kommt der Bogen später wirklich
+  zurück — importiert, über einen Link, oder in einer Fassung, die **jünger**
+  ist als die Löschung —, wird der lokale Grabstein zurückgenommen.
+* Abgeglichen wird beim Öffnen, nach dem Anmelden, zwei Sekunden nach der
+  letzten Änderung und auf Knopfdruck. **Kein Polling.**
+* **Abmelden löscht keinen Bogen**, und ein gelöschtes Konto nimmt nur die Kopie
+  auf dem Server mit.
+
+Angemeldet gibt der Teilen-Knopf statt des `#log=`-Fragments einen **kurzen
+Link** heraus: `…/s/ab3kd9mn`. Acht Zeichen aus einem Alphabet ohne `0/O` und
+`1/l/I`, weil so ein Link vom Handydisplay abgetippt wird. Es gibt **eine
+Kennung je Bogen** und sie bleibt: ein zweites „Teilen“ gibt denselben Link
+zurück, die Gruppe behält also die ganze Kampagne über dieselbe Adresse, und
+die Ansicht zeigt immer den **aktuellen** Stand.
+
+Diese Ansicht ist der Bogen selbst, gezeichnet vom Kampagnenmodul wie sonst
+auch — nicht die Druckfassung. Die wäre der naheliegende Kandidat und ist der
+falsche: sie steht vollständig in `@media print` und käme am Bildschirm ohne
+Gestaltung an, und zweihundert Zeilen Druck-CSS in eine zweite, bildschirmnahe
+Kopie zu heben ist genau die Art Verdopplung, die auseinanderdriftet. Read-only
+ist sie durch `inert` auf dem Container — ein Attribut, das der Browser
+durchsetzt, statt elfmal ein `disabled`, das man je Modul richtig hinbekommen
+müsste. Wer nur liest und mitspielen will, nimmt über das Menü eine Kopie; die
+läuft über denselben `#log=`-Pfad wie jeder geteilte Link und damit durch
+`importLog()` mit all seinen Rückfragen.
+
+Alles Weitere — was hochgeladen wird, was der Server speichert, was er nicht
+speichert, und was an Pflichten daran hängt — steht in
+[docs/BETRIEB.md](docs/BETRIEB.md).
+
 ---
 
 ## Aufbau
@@ -645,6 +791,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `styles.css` | Design-Tokens (hell / dunkel / Druck), Comic-Optik, Tabelle samt Schmalvariante, Listen, Menü, Dialoge |
 | `core.js` | Speichern, mehrere Bögen, Quarantäne, Export/Import, Share-Link, Druck, Sprache, Theme, Kampagnen-Registry |
 | `widgets.js` | wiederverwendbare Bausteine: Checkbox, Zahlenfeld, Textfeld, Identitätsfeld mit Deck-Verknüpfung, Auswahl mit Ausschluss, Fortschrittszähler, Icon-Button, String-Liste mit Drag&Drop — jeweils mit optionalem gesperrten Zustand; dazu `copyText()`, die Zwischenablage-Anbindung der ganzen App |
+| `sync.js` | die Konto-Schicht: Anmelden, Registrieren, Passwort, Abgleich mit dem Server, Kurzlink zum Teilen. Vollständig optional — antwortet kein Backend, blendet sie sich aus |
 | `i18n.js` | `window.I18N = { de, en }` — nur Strings des Rahmens |
 | `heroes.js` | 68 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
 | `marvelcdb.js` | Deck-Verweise von MarvelCDB: Kennung erkennen, Link bauen, Helden nachschlagen — der einzige Netzwerkzugriff der App |
@@ -661,6 +808,11 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `campaigns/agents-of-shield.js` | die Kampagne MC50: eine Zählertabelle aus gedruckten Zeilen mal gedruckten Spalten, vier Szenariokästen, und ein Block aus 27 gedruckten Kombinationen, der nicht eingetragen, sondern aus neun Kästchen gerechnet wird — samt neun gezeichneten Symbolen, die ihren Kartennamen tragen |
 | `test/lint.js` | Prüfungen ohne Browser: Wörterbücher, Kampagnendefinition, Datenmodell, Paketierung |
 | `test/selftest.html`, `test/run-browser.js` | Selbsttest, der die echte Seite in einem iframe fernsteuert |
+| `api/` | das PHP-Backend: ein Front Controller, `lib/` mit Konten, Bögen, Bremse und Mail, `schema.sql`, `config.sample.php` und ein Selbsttest fürs Hochladen. Läuft nicht auf GitHub Pages — siehe `docs/BETRIEB.md` |
+| `.htaccess` | Kurzlink `/s/<kennung>` und die Content-Security-Policy; von GitHub Pages ignoriert, deshalb trägt keine Regel darin etwas Unverzichtbares |
+| `legal.html` | Datenschutzerklärung, zweisprachig in einer Datei, verlinkt aus dem Fuß und aus dem Registrierungsbereich. Enthält vier Platzhalter, die `test/lint.js` einfordert |
+| `tools/build-deploy.js` | packt `deploy/` mit genau den Dateien, die auf den Webserver gehören — abgeleitet aus `index.html` und `styles.css`, ohne Tests, Doku und PDFs. Kein Build-Schritt: es kopiert, es baut nichts um |
+| `docs/BETRIEB.md` | die Betriebsanleitung: Inbetriebnahme in sieben Schritten, Konfiguration, Abgleich, Umzug, was schiefgeht, DSGVO |
 | `fonts/` | Exo 2 (OFL, selbst gehostet), `OFL.txt` daneben |
 | `.github/workflows/ci.yml` | die Prüfungen bei jedem Push |
 | `.github/workflows/preview.yml` | spiegelt einen `preview/<name>`-Branch nach `preview/<name>/` auf `main` |

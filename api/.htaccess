@@ -1,0 +1,37 @@
+# Apache configuration for the API directory. Shared hosting is Apache, which is
+# why this is a .htaccess and not an nginx block; docs/BETRIEB.md carries the
+# nginx equivalent for anyone on a VPS.
+
+# Everything that is not a real file goes to the front controller, so
+# /api/auth/login reaches index.php without a file of that name existing.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# The rewrite above already keeps these out of reach, because they ARE real
+# files and the condition lets them through. So they are denied by name.
+#
+# config.php holds the pepper and would be executed rather than printed as long
+# as PHP is working -- but "as long as PHP is working" is exactly the assumption
+# that fails during a misconfiguration, and that is the moment the pepper leaks.
+<FilesMatch "^(config\.php|config\.sample\.php|schema\.sql)$">
+  Require all denied
+</FilesMatch>
+
+# Belt and braces for a database that was put in the document root against the
+# advice in config.sample.php. It does not make that safe -- the directory is
+# the real protection -- but it turns one specific mistake from fatal into
+# merely wrong.
+<FilesMatch "\.(sqlite|sqlite3|db)(-wal|-shm|-journal)?$">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  # The API answers with data, never with a page.
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# PHP's own directory listing, in case mod_autoindex is on.
+Options -Indexes

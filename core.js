@@ -21,6 +21,12 @@
   var SCHEMA_VERSION = 1;
   var KNOWN_SCHEMA_VERSIONS = [1];
 
+  /* Version of the BUNDLE — the container that holds every sheet at once, used
+     by the backup file and by a handover from another origin. Separate from
+     SCHEMA_VERSION because it versions the wrapper, not the sheets inside it:
+     the same bundle can carry sheets of several schema versions. */
+  var BUNDLE_VERSION = 1;
+
   var STORE_LOGS = "mcclog:logs";
   var STORE_ACTIVE = "mcclog:activeId";
   var STORE_LANG = "mcclog:lang";
@@ -28,6 +34,24 @@
   /* Device-local and deliberately outside the log data: it records this
      device's backups, not anything about the campaign. */
   var STORE_EXPORTED = "mcclog:exported";
+  /* Sheets deleted HERE, so the account layer can delete them on the server too.
+     `{ [id]: iso }`.
+
+     Without it, deleting is not a deletion at all: the next sync finds a sheet
+     the server has and this browser does not, cannot tell "deleted" from "never
+     uploaded", and dutifully pulls it back. A sheet that returns from the dead
+     is the single worst thing a sync can do, so the record is kept locally
+     rather than inferred.
+
+     Device-local and outside the log data, like STORE_EXPORTED: it says what
+     this browser did, not what the campaign is, so it must never travel in an
+     export or a share link. */
+  var STORE_DELETED = "mcclog:deleted";
+  /* How long a tombstone is worth keeping. Long enough for a phone that only
+     comes out on game night, short enough that the record does not grow
+     forever. After that the sheet is simply gone from both sides anyway,
+     because the server was told long ago. */
+  var DELETED_KEEP_DAYS = 180;
   var EXPORT_REMINDER_DAYS = 14;
   /* Roughly where a share link starts getting truncated by messengers, mail
      clients and QR codes. */
@@ -39,6 +63,15 @@
      another run of it. Prefixed so it can never be mistaken for a log id, which
      is always a uuid. */
   var NEW_RUN = "new:";
+  /* Where the optional account backend lives, RELATIVE to the page.
+
+     Relative and not absolute, for the same reason no asset path in this
+     project is absolute: the app is also served from a subdirectory (the
+     preview mirror) and straight off a disk (file://). An absolute "/api/"
+     would be wrong in both. Under file:// the fetch simply fails and every
+     caller already has a branch for that — which is the whole of what "the app
+     still works without a server" means here. */
+  var API_BASE = "api/";
 
   var W = window.W;
 
@@ -92,6 +125,18 @@
   var lang = "de";
   var theme = null;     // "light" | "dark" | null (follow system)
   var menuOpen = false;
+  /* Read-only display of somebody else's sheet, reached through a share link
+     ("?s=<id>"). It is a whole mode rather than a flag on the renderer because
+     what changes is not how the sheet looks but what the page IS: nothing is
+     stored, nothing is edited, and most of the chrome has no meaning. Every
+     write path checks it — see saveStorage(). */
+  var viewMode = false;
+  /* Called after every write to the store. The account layer (sync.js) hangs
+     its upload here; with no account, nothing is registered and the array stays
+     empty. Deliberately a list rather than one slot: the app has to keep
+     working with sync.js absent altogether, which is also how it works from
+     file:// and how every test runs. */
+  var changeHooks = [];
 
   // ---- Utilities -----------------------------------------------------------
   function uuid() {
@@ -213,6 +258,30 @@
       !!obj.state && typeof obj.state === "object";
   }
 
+  /* Which of the three notices a blob we cannot render belongs under. Asked
+     only AFTER normalizeLog() has refused it, so it does not decide whether a
+     sheet is readable — it only names the reason.
+
+     Extracted because two import paths need the same answer: one file and a
+     whole bundle. loadStorage() keeps its own sequence rather than calling
+     this: there the same three questions also decide whether to migrate at
+     all, so the checks are interleaved with the work. */
+  function quarantineReason(raw) {
+    return raw.schemaVersion > SCHEMA_VERSION
+      ? "future-schema"
+      : (campaignById(raw.campaignId) ? "future-state" : "unknown-campaign");
+  }
+
+  /* Which of two copies of the same sheet is further along. ISO timestamps sort
+     lexicographically, so comparing the strings is the whole test. A missing
+     timestamp counts as the oldest rather than the newest: a hand-edited file
+     must not be able to displace a sheet that does carry one. */
+  function isNewerLog(incoming, existing) {
+    var a = typeof incoming.updatedAt === "string" ? incoming.updatedAt : "";
+    var b = typeof existing.updatedAt === "string" ? existing.updatedAt : "";
+    return a > b;
+  }
+
   /* A unique default title within one campaign: the campaign name, or
      "name (N)" where N is one more than the highest number already used. */
   function nextLogTitle(campaignId) {
@@ -304,7 +373,28 @@
     try { localStorage.setItem(STORE_LANG, lang); } catch (e) { /* quota or private mode */ }
   }
 
+  /* Language and theme, and nothing else.
+
+     Used by the two toggles, which used to call saveStorage() and so rewrote
+     every sheet in the store to record a click on "dark mode". That was merely
+     wasteful until view mode arrived; now it matters, because saveStorage()
+     refuses to run there and the viewer's own language preference would be lost
+     along with the sheet we are right not to store. */
+  function savePrefs() {
+    try {
+      localStorage.setItem(STORE_LANG, lang);
+      if (theme) localStorage.setItem(STORE_THEME, theme);
+      else localStorage.removeItem(STORE_THEME);
+    } catch (e) { /* quota or private mode */ }
+  }
+
   function saveStorage() {
+    /* A shared sheet is somebody else's. Writing it into this browser's store
+       would put it in the picker as if it were one of ours, and the next visit
+       would find a sheet nobody here created. The guard sits HERE rather than
+       at every call site because there are a dozen of those and one forgotten
+       one is a sheet that leaks into the store. */
+    if (viewMode) return;
     /* Everything is written in full below, so a queued persist has nothing left
        to do. Cancelling it is only safe because scheduleSave() stamps updatedAt
        synchronously — the timer no longer carries state of its own. */
@@ -316,6 +406,19 @@
       if (theme) localStorage.setItem(STORE_THEME, theme);
       else localStorage.removeItem(STORE_THEME);
     } catch (e) { /* quota or private mode — ignore */ }
+    notifyChange();
+  }
+
+  /* Tell whoever is listening that the store changed.
+
+     Every hook is wrapped: a throwing upload must not take the save with it.
+     The local write has already happened by the time we get here, and the
+     browser's own copy is the one that must never be at risk — the account is a
+     convenience on top of it, not the other way round. */
+  function notifyChange() {
+    for (var i = 0; i < changeHooks.length; i++) {
+      try { changeHooks[i](); } catch (e) { /* an upload is never worth a save */ }
+    }
   }
 
   /* Mark the active log as edited, then queue the write.
@@ -325,6 +428,10 @@
      typing in log A and switching to log B within that window would hand B the
      timestamp of A's edit and leave A's own edit unstamped. */
   function scheduleSave() {
+    /* Same reason as saveStorage(), one step earlier: in view mode the stamp
+       itself is wrong. A shared sheet that picked up this reader's clock would
+       then look NEWER than the owner's copy to any sync that saw it. */
+    if (viewMode) return;
     var log = activeLog();
     if (log) log.updatedAt = nowISO();
     schedulePersist();
@@ -370,8 +477,17 @@
     return bytes;
   }
 
-  async function encodeLog(log) {
-    var json = JSON.stringify(log);
+  /* One payload format, two fragments: "#log=" carries a single sheet, and
+     "#migrate=" a whole bundle handed over from another origin. Same flag byte,
+     same base64url, so one encoder and one decoder serve both — a second format
+     would be a second thing to keep compatible for no gain.
+
+     The flag byte is the extension point, and it is a ONE-WAY door: an older
+     build reads anything that is not "d" as raw text, then fails the JSON parse
+     and drops the link SILENTLY. A new flag therefore cannot be introduced
+     without leaving every already-deployed build unable to say what went wrong. */
+  async function encodePayload(obj) {
+    var json = JSON.stringify(obj);
     var input = new TextEncoder().encode(json);
     if (typeof CompressionStream === "function") {
       try {
@@ -384,23 +500,25 @@
     return "r" + toBase64Url(input); // "r" = raw
   }
 
+  /* Payload back to its JSON text. Throws on anything malformed, which both
+     callers turn into "ignore this link" rather than an error message: a
+     truncated address is not something the reader can act on. */
+  async function inflatePayload(payload) {
+    var flag = payload.charAt(0);
+    var bytes = fromBase64Url(payload.slice(1));
+    if (flag !== "d") return new TextDecoder().decode(bytes);
+    var ds = new DecompressionStream("deflate-raw");
+    var stream = new Blob([bytes]).stream().pipeThrough(ds);
+    var buf = await new Response(stream).arrayBuffer();
+    return new TextDecoder().decode(buf);
+  }
+
   /* Decode a share payload. Returns { log } for something we can render, or
      { raw } for a plausible log this build cannot represent — the caller
      quarantines that rather than losing it. */
   async function decodePayload(payload) {
     if (!payload) return null;
-    var flag = payload.charAt(0);
-    var bytes = fromBase64Url(payload.slice(1));
-    var json;
-    if (flag === "d") {
-      var ds = new DecompressionStream("deflate-raw");
-      var stream = new Blob([bytes]).stream().pipeThrough(ds);
-      var buf = await new Response(stream).arrayBuffer();
-      json = new TextDecoder().decode(buf);
-    } else {
-      json = new TextDecoder().decode(bytes);
-    }
-    var parsed = JSON.parse(json);
+    var parsed = JSON.parse(await inflatePayload(payload));
     var log = normalizeLog(parsed);
     return log ? { log: log } : (looksLikeLog(parsed) ? { raw: parsed } : null);
   }
@@ -426,15 +544,41 @@
     }
   }
 
-  async function shareLink() {
-    var log = activeLog();
-    if (!log) return;
-    var payload = await encodeLog(log);
-    var url = location.origin + location.pathname + "#log=" + payload;
+  /* The address to hand out for the active sheet.
+
+     Three answers, in the order they are worth having:
+
+       * In view mode, the address already IS the short link — passing on what
+         is in the address bar is both correct and the only thing that would not
+         surprise the person doing it.
+       * With an account, the short link, which stays the same address for the
+         whole campaign and shows the CURRENT state rather than a copy of
+         tonight's. That is the whole reason the backend exists.
+       * Otherwise the self-contained "#log=" fragment, unchanged and still the
+         only form that works from file:// and with no account at all. It is not
+         a fallback in the sense of being worse: it is the one that needs
+         nothing, and it is what the app did before there were accounts.
+
+     Returns { url, long }; `long` is only ever true for the third. */
+  async function shareTarget(log) {
+    if (viewMode) return { url: location.href, long: false };
+    if (window.SYNC) {
+      var short = await window.SYNC.shareUrl(log);
+      if (short) return { url: short, long: false };
+    }
+    var url = location.origin + location.pathname + "#log=" + await encodePayload(log);
     /* The whole log travels inside the link, so it grows with the campaign.
        Browsers cope with long URLs; messengers, mail clients and QR codes
        truncate them, and a truncated link fails silently. */
-    var long = url.length > SHARE_LINK_WARN;
+    return { url: url, long: url.length > SHARE_LINK_WARN };
+  }
+
+  async function shareLink() {
+    var log = activeLog();
+    if (!log) return;
+    var target = await shareTarget(log);
+    var url = target.url;
+    var long = target.long;
 
     if (wantsShareSheet()) {
       try {
@@ -465,6 +609,43 @@
       return m && typeof m === "object" ? m : {};
     } catch (e) { return {}; }
   }
+  // ---- Locally deleted sheets ---------------------------------------------
+  function loadDeleted() {
+    try {
+      var m = JSON.parse(localStorage.getItem(STORE_DELETED) || "{}");
+      return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+    } catch (e) { return {}; }
+  }
+  function saveDeleted(m) {
+    try { localStorage.setItem(STORE_DELETED, JSON.stringify(m)); }
+    catch (e) { /* quota or private mode — the sync just re-pulls, no data lost */ }
+  }
+
+  function recordDeletion(id) {
+    var m = loadDeleted();
+    m[id] = nowISO();
+    /* Pruned on write rather than on a timer: this is the only moment the map
+       is touched, and a map that only ever grows is how a device-local record
+       turns into a quota problem years later. */
+    var cutoff = Date.now() - DELETED_KEEP_DAYS * 86400000;
+    Object.keys(m).forEach(function (k) {
+      var t = new Date(m[k]).getTime();
+      if (isFinite(t) && t < cutoff) delete m[k];
+    });
+    saveDeleted(m);
+  }
+
+  /* A sheet is back — imported, followed in from a link, or pulled from the
+     server in a version newer than the deletion. Whatever the route, the
+     deletion is no longer this browser's last word on it, and leaving the
+     tombstone would have the sync delete it again on the next pass. */
+  function forgetDeletion(id) {
+    var m = loadDeleted();
+    if (!(id in m)) return;
+    delete m[id];
+    saveDeleted(m);
+  }
+
   function markExported(id) {
     var m = loadExported();
     m[id] = nowISO();
@@ -489,17 +670,149 @@
   function exportLog() {
     var log = activeLog();
     if (!log) return;
-    var blob = new Blob([JSON.stringify(log, null, 2)], { type: "application/json" });
+    var safe = (log.title || "campaign-log").replace(/[^\w\-]+/g, "_").slice(0, 60);
+    saveFile(JSON.stringify(log, null, 2), safe + ".json");
+    markExported(log.id);
+  }
+
+  /* Hand a string to the browser as a download. Its own function because the
+     single-sheet export and the bundle export differ only in what they write
+     and under which name. */
+  function saveFile(text, name) {
+    var blob = new Blob([text], { type: "application/json" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
-    var safe = (log.title || "campaign-log").replace(/[^\w\-]+/g, "_").slice(0, 60);
     a.href = url;
-    a.download = safe + ".json";
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    markExported(log.id);
+  }
+
+  // ---- Bundle: every sheet at once ----------------------------------------
+  /* The container that holds every sheet at once:
+
+       { "mcclog": 1, "exportedAt": "…", "logs": { "<id>": { … }, … } }
+
+     This build only ever READS one. It arrives from a "#migrate=" handover — a
+     move to a new address, where the sending half is a page left behind at the
+     old one — or as a file somebody hands over. Nothing here writes one any
+     more: the menu row that did ("Alle exportieren") was taken out again.
+
+     The shape is therefore written down HERE rather than in a writer, because
+     the writer is somewhere else and this is the only description of it left in
+     the repo. Whoever builds the sending half builds exactly the object above.
+
+     `logs` keeps the STORE SHAPE, keyed by id rather than an array. That is not
+     laziness: in the oldest sheets the id existed ONLY as the store key (see
+     loadStorage), and it keeps a quarantined blob byte-identical — arrayifying
+     would have to write an id into a blob we promised not to touch.
+
+     `mcclog` is tag and version in one: it says the file is ours and which
+     shape it has. A newer number is refused BY NAME rather than as a parse
+     error — the same courtesy loadStorage() extends to a future schemaVersion,
+     because "this is from a newer version" is actionable and "unreadable file"
+     is not. */
+  function looksLikeBundle(obj) {
+    return !!obj && typeof obj === "object" &&
+      typeof obj.mcclog === "number" &&
+      !!obj.logs && typeof obj.logs === "object";
+  }
+
+  /* The sheets out of a bundle, as a plain list. Tolerates an array as well as
+     the keyed object, because a hand-edited file is a thing that happens and
+     the id is inside each sheet either way. */
+  function bundleEntries(bundle) {
+    var src = bundle.logs;
+    var keys = Array.isArray(src) ? src.map(function (_, i) { return i; }) : Object.keys(src);
+    var out = [];
+    keys.forEach(function (k) {
+      var l = src[k];
+      if (!l || typeof l !== "object") return;
+      /* The same repair loadStorage() makes, for the same reason: dropping the
+         keying must not drop the id of a sheet that only ever had it there. */
+      if (!Array.isArray(src) && (typeof l.id !== "string" || !l.id)) l.id = String(k);
+      out.push(l);
+    });
+    return out;
+  }
+
+  /* Take in a whole bundle at once — from a file, or from a "#migrate="
+     handover after a move to another address.
+
+     Deliberately NON-INTERACTIVE per sheet. importLog() asks about a GUID
+     collision and about a same-named sheet, which is right for one file and
+     wrong for forty: nobody answers forty dialogs, and every answer would be
+     the same anyway. So one question up front, then a fixed rule:
+
+       * a sheet we do not have yet is added;
+       * a sheet we already have is overwritten only if the incoming one is
+         NEWER by updatedAt — a handover must not undo work done here, and it
+         must not silently drop the copy that is further along either;
+       * a same-named sheet with a different id lands beside it, untouched.
+         Renaming is one click; a wrongly merged sheet cannot be taken apart.
+
+     Timestamps are kept (`keepTimestamps`), because a handover is not an edit:
+     stamping "now" on forty sheets would destroy exactly the field the rule
+     above decides by, and it would do it on the first import.
+
+     What happened is reported with COUNTS. A handover that says "5 sheets"
+     while quietly skipping three would be worse than one that refused. */
+  function importBundle(bundle, opts) {
+    opts = opts || {};
+    if (!looksLikeBundle(bundle)) return false;
+    if (bundle.mcclog > BUNDLE_VERSION) {
+      window.alert(tr().importBundleFuture);
+      return true;                      // recognised, just not readable here
+    }
+    var entries = bundleEntries(bundle);
+    if (!entries.length) {
+      showToast(tr().importBundleEmpty, 6000);
+      return true;
+    }
+    if (opts.ask && !window.confirm(fmt(tr().importBundleConfirm, entries.length))) {
+      return true;
+    }
+
+    var taken = 0, skipped = 0, lastId = null;
+    entries.forEach(function (incoming) {
+      if (typeof incoming.id !== "string" || !incoming.id) incoming.id = uuid();
+      var id = incoming.id;
+      var existing = logs[id];
+      if (existing && !isNewerLog(incoming, existing)) { skipped++; return; }
+      var n = normalizeLog(incoming, { keepTimestamps: true });
+      if (n) {
+        n.id = id;
+        logs[id] = n;
+        delete quarantine[id];
+      } else if (looksLikeLog(incoming)) {
+        /* Same doctrine as everywhere else: a sheet this build cannot render
+           travels on unchanged rather than being dropped. A move to a new
+           address is the last moment at which anything may be lost. */
+        logs[id] = incoming;
+        quarantine[id] = quarantineReason(incoming);
+      } else {
+        skipped++;
+        return;
+      }
+      forgetDeletion(id);
+      taken++;
+      lastId = id;
+    });
+
+    if (taken && (!activeId || !logs[activeId])) activeId = lastId;
+    saveStorage();
+    renderAll();
+
+    var msg = taken === 1 ? tr().importBundleDoneOne : fmt(tr().importBundleDone, taken);
+    if (skipped) {
+      msg += " " + (skipped === 1
+        ? tr().importBundleSkippedOne
+        : fmt(tr().importBundleSkipped, skipped));
+    }
+    showToast(msg, skipped ? 8000 : 3000);
+    return true;
   }
 
   function importFromFile(file) {
@@ -512,6 +825,11 @@
         alert(tr().importError);
         return;
       }
+      /* A bundle first: it is the only shape that carries several sheets, and
+         asking about it before the single-sheet path means one file picker
+         serves both. An older export stays a single log and takes the path
+         below unchanged. */
+      if (looksLikeBundle(parsed)) { importBundle(parsed, { ask: true }); return; }
       var log = normalizeLog(parsed);
       if (log) { importLog(log, false); return; }
       /* Plausible but unreadable here: keep it verbatim instead of refusing it.
@@ -535,6 +853,9 @@
   }
 
   function finishImport(id, updated) {
+    /* However it got here, this sheet is present again, so this browser's
+       record of having deleted it is out of date — see recordDeletion(). */
+    forgetDeletion(id);
     activeId = id;
     saveStorage();
     renderAll();
@@ -546,9 +867,8 @@
   function importQuarantined(raw) {
     if (typeof raw.id !== "string" || !raw.id || logs[raw.id]) raw.id = uuid();
     logs[raw.id] = raw;
-    quarantine[raw.id] = raw.schemaVersion > SCHEMA_VERSION
-      ? "future-schema"
-      : (campaignById(raw.campaignId) ? "future-state" : "unknown-campaign");
+    quarantine[raw.id] = quarantineReason(raw);
+    forgetDeletion(raw.id);
     activeId = raw.id;
     saveStorage();
     renderAll();
@@ -923,6 +1243,107 @@
     renderAll();
   }
 
+  // ---- Shared sheet, read only ---------------------------------------------
+  /* "?s=<id>" — somebody else's sheet, fetched from the account backend and
+     shown without any way to change it.
+
+     Rendered by the campaign module's own render(), not by renderPrint(). The
+     print snapshot is the obvious candidate and it is the wrong one: it is
+     styled entirely inside @media print, so on screen it would arrive
+     unstyled, and lifting two hundred lines of print CSS into a second
+     screen-facing copy is exactly the kind of duplication that drifts. Using
+     render() gives the sheet its own campaign palette for free and costs no
+     per-campaign work — eleven modules, none of them touched.
+
+     What makes it read-only is `inert` on the container: one HTML attribute
+     that takes the whole subtree out of the tab order and swallows every click,
+     enforced by the browser rather than by a disabled= we would have to get
+     right in eleven modules. The styling that makes it LOOK read-only is
+     separate and cosmetic; the attribute is the guarantee. */
+  function shareIdFromUrl() {
+    var v = new URLSearchParams(location.search).get("s") || "";
+    return /^[0-9a-z]{8}$/.test(v) ? v : null;
+  }
+
+  function showViewError(key) {
+    var notice = document.getElementById("notice");
+    notice.textContent = tr()[key];
+    notice.hidden = false;
+    document.getElementById("campaign").hidden = true;
+  }
+
+  async function bootShareView(shareId) {
+    viewMode = true;
+    document.documentElement.setAttribute("data-view", "shared");
+    /* The reader's own sheets are not part of this page. Dropped from MEMORY
+       only — saveStorage() refuses to run in view mode, so the store on disk is
+       untouched and everything is back the moment they navigate to the app
+       without "?s=". */
+    logs = {};
+    activeId = null;
+    /* The chrome that has no meaning here. Hidden rather than disabled: a greyed
+       out "Delete" on a sheet that is not yours invites the question of whose
+       sheet it might be, and there is no answer that helps. */
+    ["btn-new", "btn-rename", "btn-delete", "btn-import"]
+      .forEach(function (id) { document.getElementById(id).hidden = true; });
+    document.getElementById("btn-adopt").hidden = false;
+
+    var res;
+    try {
+      res = await fetch(API_BASE + "share/" + shareId, { credentials: "omit" });
+    } catch (e) {
+      /* No network, or the backend is down. Said plainly, because the reader
+         has nothing else on the page to go on. */
+      renderAll();
+      showViewError("viewOffline");
+      return;
+    }
+    if (!res.ok) {
+      renderAll();
+      showViewError(res.status === 404 ? "viewGone" : "viewOffline");
+      return;
+    }
+
+    var parsed;
+    try { parsed = await res.json(); } catch (e) { parsed = null; }
+    var log = parsed && normalizeLog(parsed, { keepTimestamps: true });
+    if (!log) {
+      /* A sheet from a newer build, or from a campaign this build has never
+         heard of. The same courtesy the store extends to one it cannot render:
+         say which of the two it is rather than "error". */
+      renderAll();
+      showViewError(parsed && looksLikeLog(parsed) ? "viewFuture" : "viewGone");
+      return;
+    }
+
+    logs[log.id] = log;
+    activeId = log.id;
+    renderAll();
+    /* setAttribute, not the .inert property: on a browser that does not
+       implement inert the property assignment is just an expando, no attribute
+       appears, and the [inert] rules in the stylesheet never match — so the
+       sheet would look fully editable. The attribute gets the styling right
+       everywhere and the behaviour right where it is supported. */
+    document.getElementById("campaign").setAttribute("inert", "");
+  }
+
+  /* The one way out of view mode: take a copy.
+
+     Done by handing the sheet to the app's OWN share-link path rather than by
+     writing it into the store from here. That is not a detour — it means the
+     copy arrives through importLog(), with its confirmation, its GUID and
+     same-name handling and its quarantine branch, none of which has to be
+     thought about a second time. The address it lands on is a normal one, so
+     the reload leaves view mode by construction. */
+  async function adoptSharedLog() {
+    var log = activeLog();
+    if (!log) return;
+    /* Dropping "?s=" makes this a different address, so assigning it is a real
+       navigation and no reload() is needed — the page comes back without view
+       mode and finds the sheet in the fragment. */
+    location.href = location.origin + location.pathname + "#log=" + await encodePayload(log);
+  }
+
   // ---- Menu placement -----------------------------------------------------
   function placeMenu() {
     var btn = document.getElementById("btn-menu");
@@ -987,6 +1408,8 @@
       if (!window.confirm(tr().deleteConfirm)) return;
       delete quarantine[activeId];
       delete logs[activeId];
+      /* Before the id is lost to the reassignment below. */
+      recordDeletion(activeId);
       var ids = Object.keys(logs);
       if (ids.length === 0) {
         var only = campaigns[0];
@@ -1013,6 +1436,14 @@
       e.target.value = "";
     });
     document.getElementById("btn-share").addEventListener("click", shareLink);
+    document.getElementById("btn-adopt").addEventListener("click", adoptSharedLog);
+    document.getElementById("btn-account").addEventListener("click", function () {
+      /* The account layer owns this dialog. With sync.js absent — from file://,
+         or on a build served without a backend — the row is hidden at boot and
+         this never fires; the check is here so that a hidden row somebody
+         reaches by keyboard cannot throw during boot's bind(). */
+      if (window.SYNC) window.SYNC.openDialog();
+    });
 
     document.getElementById("btn-print").addEventListener("click", function () {
       renderPrintView();
@@ -1083,14 +1514,14 @@
 
     document.getElementById("btn-lang").addEventListener("click", function () {
       lang = lang === "de" ? "en" : "de";
-      saveStorage();
+      savePrefs();
       renderAll();
     });
 
     document.getElementById("btn-theme").addEventListener("click", function () {
       theme = effectiveTheme() === "dark" ? "light" : "dark";
       applyTheme();
-      saveStorage();
+      savePrefs();
       updateThemeToggle();
     });
 
@@ -1104,12 +1535,129 @@
     });
   }
 
+  /* Everything the optional account layer is allowed to reach.
+
+     A named surface rather than sync.js poking at core's internals, and kept
+     deliberately small: sync.js may read the store, hand a sheet in, take one
+     out, and be told when something changed. It cannot render, cannot decide
+     what is active, and cannot write to localStorage — those stay here, so the
+     rules about quarantine, timestamps and view mode have exactly one home.
+
+     `adopt` is the interesting one. It is the same last-writer-by-updatedAt
+     rule importBundle() uses for a file, applied to a sheet arriving from the
+     server, and it goes through normalizeLog() with keepTimestamps for the same
+     reason an import does: a download is not an edit. A sheet this build cannot
+     render is stored verbatim and quarantined instead of being dropped — the
+     server may well be holding the only copy written by a newer build. */
+  window.APP = {
+    apiBase: API_BASE,
+    lang: function () { return lang; },
+    t: function () { return tr(); },
+    toast: showToast,
+    inViewMode: function () { return viewMode; },
+    onChange: function (fn) { changeHooks.push(fn); },
+
+    /* The sheets, as the sync layer needs to see them: id, when they changed,
+       and whether this build can read them at all. Not the sheets themselves —
+       a caller that wants one asks for it by id. */
+    index: function () {
+      return Object.keys(logs).map(function (id) {
+        return { id: id, updatedAt: logs[id].updatedAt || EPOCH_ISO, quarantined: !!quarantine[id] };
+      });
+    },
+    get: function (id) { return logs[id] || null; },
+
+    /* Sheets deleted on THIS device, so the sync can delete them on the server
+       too. Handed out as a plain copy; the sync clears each entry through
+       forgot() once the server has accepted the deletion. */
+    deleted: loadDeleted,
+    forgot: forgetDeletion,
+
+    adopt: function (incoming) {
+      if (!incoming || typeof incoming.id !== "string" || !incoming.id) return false;
+      /* Deleted here, and the arriving copy is not newer than the deletion:
+         refuse it. This is the whole reason tombstones exist — without it the
+         sheet the user just deleted comes straight back down on the next sync,
+         and it looks like the delete button does not work.
+
+         A copy that IS newer is a different statement: somebody edited the
+         sheet elsewhere after the deletion, so it is alive again and the
+         tombstone is stale. Accepting it (and dropping the tombstone, below)
+         is the same last-writer rule everything else here follows. */
+      var tomb = loadDeleted()[incoming.id];
+      if (tomb && !((incoming.updatedAt || "") > tomb)) return false;
+      var existing = logs[incoming.id];
+      if (existing && !isNewerLog(incoming, existing)) return false;
+      var n = normalizeLog(incoming, { keepTimestamps: true });
+      if (n) {
+        n.id = incoming.id;
+        logs[incoming.id] = n;
+        delete quarantine[incoming.id];
+      } else if (looksLikeLog(incoming)) {
+        logs[incoming.id] = incoming;
+        quarantine[incoming.id] = quarantineReason(incoming);
+      } else {
+        return false;
+      }
+      forgetDeletion(incoming.id);
+      return true;
+    },
+
+    /* Deleted elsewhere. The active sheet is stepped off before it goes, or the
+       page would be left rendering something that is no longer in the store. */
+    drop: function (id) {
+      if (!logs[id]) return false;
+      delete logs[id];
+      delete quarantine[id];
+      if (activeId === id) activeId = Object.keys(logs)[0] || null;
+      return true;
+    },
+
+    /* Called once after a batch of adopt()/drop(), rather than after each: a
+       sync that pulled ten sheets must not repaint the page ten times, and
+       saveStorage() writes the whole store either way. */
+    commit: function () {
+      saveStorage();
+      renderAll();
+      if (!activeId) newLog();
+    },
+  };
+
   // ---- Boot ----------------------------------------------------------------
   async function init() {
     W.setCommitHandler(scheduleSave);
     loadStorage();
     applyTheme();
     requestPersistentStorage();
+
+    /* A shared sheet takes over the whole page, so it is decided before
+       anything else and returns instead of falling through — no handover, no
+       share link, no campaign dialog, no export reminder. bind() first, because
+       the view still has a menu, a language and a theme. */
+    var shared = shareIdFromUrl();
+    if (shared) {
+      bind();
+      await bootShareView(shared);
+      return;
+    }
+
+    /* A whole store handed over from another address. Checked BEFORE "#log=",
+       so a handover is never mistaken for a single shared sheet; the two never
+       appear together, and keeping them apart means neither has to know about
+       the other.
+
+       This is the receiving half of a move to a new URL: localStorage belongs
+       to the ORIGIN, so a new address starts empty and the sheets have to be
+       carried over the fragment. The sending half is a page left behind at the
+       old address; it needs nothing from here but this key. */
+    var mig = location.hash.match(/(?:^#|[#&])migrate=([^&]+)/);
+    if (mig) {
+      try {
+        importBundle(JSON.parse(await inflatePayload(decodeURIComponent(mig[1]))),
+          { ask: true });
+      } catch (e) { /* malformed handover — ignore, same as a broken link */ }
+      history.replaceState(null, "", location.pathname + location.search);
+    }
 
     // A shared log in the URL fragment: update it if already present (by GUID
     // or name), otherwise import as new (after confirmation).

@@ -65,11 +65,20 @@ const usedInShell = new Set();
    t("key") — the identity field's deck labels are all of that third kind and
    went unchecked until one of them was added. The \b keeps `closest("…")` and
    its kin out of the third pattern. */
-for (const rel of ["core.js", "widgets.js"]) {
+for (const rel of ["core.js", "widgets.js", "sync.js"]) {
   for (const m of read(rel)
     .matchAll(/\btr\(\)\.([A-Za-z]+)|\bd\.([A-Za-z]+)|\bt\("([A-Za-z]+)"/g)) {
     usedInShell.add(m[1] || m[2] || m[3]);
   }
+}
+/* sync.js reaches its dictionary a fourth way, and only for the server's error
+   codes: a table maps a code to a key and the lookup is tr()[key], which no
+   pattern above can see. Those are the keys most likely to be forgotten — one
+   is added on the server, the client shows a blank — so they are collected
+   from the string literals instead. Narrow on purpose: "err" plus a capital is
+   the naming rule for exactly this table, and nothing else in the file. */
+for (const m of read("sync.js").matchAll(/"(err[A-Z][A-Za-z]*)"/g)) {
+  usedInShell.add(m[1]);
 }
 const missingShell = [...usedInShell].filter((k) => !shellKeys.has(k));
 check("core.js and widgets.js reference known keys", missingShell.length === 0, missingShell.join(","));
@@ -1771,6 +1780,60 @@ for (const def of campaigns) {
   check("index.html loads campaigns/" + def.id + ".js",
     html.includes('<script src="campaigns/' + def.id + '.js"'));
 }
+/* Every element core.js reaches for has to be in the page. This is the same
+   class of trap as the campaign-script check above, only louder: bind() calls
+   addEventListener on the result of getElementById, so ONE id that no longer
+   exists throws during boot and the whole app stays blank — no sheet, no menu,
+   no notice saying why. A renamed or forgotten id is exactly the kind of thing
+   a menu row invites, and nothing else here would catch it. */
+const pageIds = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+/* Two spellings, because sync.js has a one-character helper for the call and
+   would otherwise sail past this check entirely — which would be the worst
+   possible outcome: a file exempt from the guard while looking guarded. */
+for (const rel of ["core.js", "widgets.js", "sync.js"]) {
+  const wanted = [...new Set([...read(rel)
+    .matchAll(/getElementById\("([^"]+)"\)|\$\("([^"]+)"\)/g)].map((m) => m[1] || m[2]))];
+  const absent = wanted.filter((k) => !pageIds.has(k));
+  check(rel + ": every element it looks up exists in index.html",
+    absent.length === 0, absent.join(","));
+}
+
+/* The same trap one step removed, and it got through: the id is not written
+   inside the call but sits in an array that a forEach walks —
+
+     ["btn-new", "btn-rename", …].forEach(id => getElementById(id).hidden = true)
+
+   — so the pattern above sees nothing. Removing "Alle exportieren" left
+   "btn-export-all" in exactly such a list, getElementById returned null, and
+   the shared-view boot died halfway through with four menu rows hidden and no
+   sheet on the screen. Every check above was green.
+
+   Matched on the SHAPE rather than on a naming convention. Convention was the
+   first attempt and it does not hold: el() takes a bare class name, so
+   "menu-badge" is a literal that looks exactly like an id and is not one. What
+   is unambiguous is a list of strings walked by a forEach that looks an element
+   up — that construct has no other use in this codebase. */
+for (const rel of ["core.js", "widgets.js", "sync.js"]) {
+  const src = read(rel);
+  const listed = new Set();
+  /* The window after ".forEach(" is taken as a fixed slice rather than up to a
+     closing paren: the first ")" in "function (id) {…}" arrives before the body
+     does, so matching to it looked at "function (id" and found nothing. That
+     mistake made this check pass while the very bug it was written for was
+     still in the file. */
+  for (const m of src.matchAll(
+    /\[((?:\s*"[^"]+"\s*,?)+)\]\s*\.forEach\(([\s\S]{0,240})/g)) {
+    if (!/getElementById|\$\(/.test(m[2])) continue;
+    for (const q of m[1].matchAll(/"([^"]+)"/g)) listed.add(q[1]);
+  }
+  const absent = [...listed].filter((k) => !pageIds.has(k));
+  check(rel + ": every id in a list it walks exists in index.html",
+    absent.length === 0, absent.join(","));
+}
+/* Same trap as marvelcdb.js below and the campaigns above: lint reads sync.js
+   by name, the browser only runs what index.html asks for. Without this the
+   account section would quietly stop existing and nothing would say so. */
+check("index.html loads sync.js", html.includes('<script src="sync.js"'));
 check("stylesheet exists", fs.existsSync(path.join(root, "styles.css")));
 /* Same trap as the campaigns above: lint loads marvelcdb.js by name, the
    browser only runs what index.html asks for. Without it the identity fields
@@ -1904,6 +1967,73 @@ for (const [darkSel, lightSel, label] of darkPairs) {
     gap.length === 0, gap.map((k) => "--" + k).join(", "));
 }
 
+/* [hidden] is a UA-stylesheet rule, and ANY author rule with `display` beats
+   it. An element that is hidden in the markup, or hidden from script, then sits
+   on the screen as an empty box — which reads as a render bug rather than as an
+   empty state, and which node.hidden reports as `true` the whole time. Checking
+   the property is how the last two of these stayed green while they were
+   visible.
+
+   Three have shipped this way already: the wordmark over the campaign dialog,
+   the menu rows that only exist in one mode, and the account dialog's five
+   panes — all five drawn at once, stacked. So it is a check now.
+
+   The question it asks is narrow and mechanical: for every element in
+   index.html that is hidden at some point, does any #id or .class rule that
+   applies to it declare `display` without a matching [hidden] companion? It
+   does not try to understand the cascade — a false positive here costs one
+   `display: none` that was already true, and that is the right way round. */
+section("Hidden elements stay hidden");
+{
+  /* Elements hidden from script: "getElementById("x").hidden =" and sync.js's
+     one-character equivalent. Plus everything the markup hides outright. */
+  const toggled = new Set();
+  for (const rel of ["core.js", "widgets.js", "sync.js"]) {
+    for (const m of read(rel)
+      .matchAll(/(?:getElementById|\$)\("([^"]+)"\)\.hidden\s*=/g)) {
+      toggled.add(m[1]);
+    }
+  }
+  /* PANES in sync.js is a list of ids it hides as a group, which no pattern
+     above can see — and it is exactly the case that shipped broken. */
+  const panes = /var PANES = \[([\s\S]*?)\];/.exec(read("sync.js"));
+  if (panes) {
+    for (const m of panes[1].matchAll(/"([^"]+)"/g)) toggled.add(m[1]);
+  }
+
+  /* Every open tag in the page, with its id and classes. A regexp over HTML is
+     usually a mistake; here the input is one file we write by hand and the
+     worst a miss can do is skip a check. */
+  const cssHasDisplay = (sel) => {
+    const body = blockAfter(css, sel + " {");
+    return body !== null && /(^|[;{\s])display\s*:/.test(body);
+  };
+  const cssHidesWhenHidden = (sel) =>
+    css.includes(sel + "[hidden]") || css.includes(sel + "[hidden] ");
+
+  const offenders = [];
+  for (const tag of html.matchAll(/<([a-z][a-z0-9-]*)\s([^>]*)>/gi)) {
+    const attrs = tag[2];
+    const id = /\sid="([^"]+)"/.exec(" " + attrs);
+    const cls = /\sclass="([^"]+)"/.exec(" " + attrs);
+    const isHidden = /(^|\s)hidden(\s|=|$)/.test(attrs) ||
+      (id && toggled.has(id[1]));
+    if (!isHidden) continue;
+
+    const selectors = [];
+    if (id) selectors.push("#" + id[1]);
+    if (cls) for (const c of cls[1].trim().split(/\s+/)) selectors.push("." + c);
+    for (const sel of selectors) {
+      if (cssHasDisplay(sel) && !cssHidesWhenHidden(sel)) {
+        offenders.push((id ? "#" + id[1] : "<" + tag[1] + ">") +
+          " needs " + sel + "[hidden] { display: none }");
+      }
+    }
+  }
+  check("no author `display` outranks [hidden]",
+    offenders.length === 0, [...new Set(offenders)].join(" | "));
+}
+
 /* applyLanguage() (core.js) translates by writing node.textContent, so a
    data-i18n on an element that CONTAINS other elements deletes them. That is
    how the new-log dialog lost its title input — silently, because the dialog
@@ -1968,6 +2098,58 @@ for (const code of ["de", "en"]) {
   const abs = [...stub.matchAll(/(?:src|href)="(\/[^"]*)"/g)].map((m) => m[1]);
   check(p + "no absolute paths", abs.length === 0, abs.join(","));
 }
+/* The privacy notice. It is a legal document rather than a feature, which is
+   exactly why it needs checking: nothing about the app stops working when it is
+   wrong, missing or half-written, so no other signal would ever appear.
+
+   Four questions, in the order they go wrong. */
+section("Privacy notice");
+{
+  const rel = "legal.html";
+  if (!fs.existsSync(path.join(root, rel))) {
+    check("legal.html exists", false, rel);
+  } else {
+    const legal = read(rel);
+    check("legal.html exists", true);
+    /* Reachable from the app, or it may as well not be there: it has to be
+       "ständig verfügbar", and the footer is the one part of the page that
+       always is. */
+    check("index.html links to it from the footer",
+      html.includes('href="legal.html"'), "no link in index.html");
+    check("and the register pane links to it too",
+      /account-register[\s\S]*?href="legal\.html"[\s\S]*?<\/form>/.test(html),
+      "Art. 13 wants the notice where the data is collected");
+    /* Same reason as index.html: served from a subpath on GitHub Pages and
+       openable from file://. */
+    const abs = [...legal.matchAll(/(?:src|href)="(\/[^"]*)"/g)].map((m) => m[1]);
+    check("no absolute paths in legal.html", abs.length === 0, abs.join(","));
+
+    /* Both languages say the same number of things. Same rule as helpDe /
+       helpEn, and for the same reason: a section dropped on one side is
+       nobody's to notice, and here the one that silently loses a paragraph is
+       a legal document. */
+    const between = (id) => {
+      const at = legal.indexOf('id="' + id + '"');
+      return at === -1 ? "" : legal.slice(at, legal.indexOf("</article>", at));
+    };
+    const headsDe = [...between("legal-de").matchAll(/<h2>/g)].length;
+    const headsEn = [...between("legal-en").matchAll(/<h2>/g)].length;
+    check("both languages carry the same sections",
+      headsDe > 0 && headsDe === headsEn, headsDe + " de / " + headsEn + " en");
+
+    /* THE check, and the one that is meant to be red on arrival. Four values
+       cannot be written from inside this repo — who the controller is, who the
+       host is, how long its logs are kept, and the date the text was settled —
+       and a privacy notice that goes
+       online still saying "[[NAME]]" is worse than none, because it looks
+       finished. The banner on the page says the same thing to a reader; this
+       says it to whoever is about to deploy. */
+    const holes = [...new Set([...legal.matchAll(/\[\[([A-Z]+)\]\]/g)].map((m) => m[1]))];
+    check("no placeholders left in legal.html", holes.length === 0,
+      "still to fill in: " + holes.map((h) => "[[" + h + "]]").join(", "));
+  }
+}
+
 check(".nojekyll present", fs.existsSync(path.join(root, ".nojekyll")));
 check("every font referenced by styles.css exists",
   [...read("styles.css").matchAll(/url\("(fonts\/[^"]+)"\)/g)]

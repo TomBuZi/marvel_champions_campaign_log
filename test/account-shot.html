@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kontodialog und geteilte Ansicht ansehen</title>
+<!-- Screenshot helper, not a test: colours are eyes-only in this project, and
+     both of these states are unreachable on a machine without a backend.
+
+     "?pane=login|register|forgot|reset|in" photographs one pane of the account
+     dialog. "?view=1" photographs a sheet as a reader of a share link sees it.
+     "&lang=" and "&theme=" go through to the app, as with help-shot.html.
+
+     Both states are SIMULATED rather than driven through the server. That is
+     the honest description and the limitation: this page proves how the CSS
+     renders, not that sync.js reaches those states. What reaches them is
+     test/selftest.html, cases "account" and "viewshare". -->
+<style>html,body{margin:0;height:100%}iframe{border:0;width:100vw;height:100vh}</style>
+<script>
+  var q = new URLSearchParams(location.search);
+  var log = {
+    schemaVersion: 1, id: "shot", campaignId: "sinister-motives", stateVersion: 1,
+    title: "Sinister Motives",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    state: {
+      expert: true, reputation: 17,
+      players: [
+        { hero: "Ghost-Spider", hp: 9, deck: "", shieldTech: "retinal-display",
+          aspectAdvantage: "Enhanced Reflexes", planningAhead: "" },
+        { hero: "Spider-Man", hp: 6, deck: "", shieldTech: "",
+          aspectAdvantage: "", planningAhead: "Clear the Area" },
+      ],
+      communityService: ["cat-in-a-tree", "rubble-rescue"],
+      osbornTech: ["ionic-boots", "arm-cannon", ""],
+      wakingNightmare: 4, finalScore: null, lastOnesStanding: ["electro"],
+    },
+  };
+  localStorage.clear();
+  localStorage.setItem("mcclog:logs", JSON.stringify({ shot: log }));
+  localStorage.setItem("mcclog:activeId", "shot");
+  localStorage.setItem("mcclog:lang", q.get("lang") || "de");
+  if (q.get("theme")) localStorage.setItem("mcclog:theme", q.get("theme"));
+
+  var f = document.createElement("iframe");
+  f.src = "../index.html";
+  f.onload = function () {
+    setTimeout(function () {
+      var d = f.contentDocument;
+      if (q.get("view")) {
+        /* Exactly what bootShareView() does to the page, minus the fetch: the
+           mode attribute the stylesheet keys off, the menu rows that have no
+           meaning, and inert on the sheet. */
+        d.documentElement.setAttribute("data-view", "shared");
+        ["btn-new", "btn-rename", "btn-delete", "btn-import"]
+          .forEach(function (id) { d.getElementById(id).hidden = true; });
+        d.getElementById("btn-adopt").hidden = false;
+        d.getElementById("campaign").setAttribute("inert", "");
+        return;
+      }
+      var pane = "account-" + (q.get("pane") || "login");
+      ["account-login", "account-register", "account-forgot",
+       "account-reset", "account-in"].forEach(function (id) {
+        d.getElementById(id).hidden = id !== pane;
+      });
+      if (pane === "account-in") {
+        d.getElementById("account-who").textContent = "tom · tom@example.de";
+        d.getElementById("account-sync").textContent = "Zuletzt abgeglichen um 21:14.";
+      }
+      var msg = d.getElementById("account-message");
+      msg.hidden = false;
+      msg.textContent = "Benutzername oder Passwort stimmt nicht.";
+      msg.className = "account-message is-error";
+      d.getElementById("account-dialog").showModal();
+    }, 120);
+  };
+  /* On DOMContentLoaded, not straight away: this script runs while the parser
+     is still in <head>, so document.body is null and the append throws — and
+     the page then renders as a blank white rectangle that looks like a
+     stylesheet problem. help-shot.html waits for the same reason. */
+  addEventListener("DOMContentLoaded", function () { document.body.appendChild(f); });
+</script>

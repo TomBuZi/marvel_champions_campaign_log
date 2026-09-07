@@ -6593,10 +6593,604 @@
         });
       }
 
-      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, help: caseHelp, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
+
+      // -------------------------------------------------------------- handover
+      /* "#migrate=" — the receiving half of a move to another address, where
+         localStorage starts empty because it belongs to the origin.
+
+         The payload is built BY HAND here rather than through the app's own
+         encoder, because the sending half is a separate page left behind at the
+         old address. Pinning the format from the outside is the point: if
+         core.js changes how it packs a payload, this case has to notice. */
+      function caseHandoff() {
+        var mk = function (id, title, over) {
+          var base = {
+            schemaVersion: 1, id: id, campaignId: "fear-no-evil", stateVersion: 1,
+            title: title, createdAt: "2026-04-01T00:00:00.000Z",
+            updatedAt: "2026-04-02T00:00:00.000Z",
+            state: {
+              players: [{ hero: "Echo", hp: 5 }], scenarios: [], removed: [], flags: {},
+            },
+          };
+          Object.keys(over || {}).forEach(function (k) { base[k] = over[k]; });
+          return base;
+        };
+
+        /* What is already on the new address: one sheet edited HERE later than
+           the copy coming in, one edited earlier. The rule is decided by date,
+           so both directions have to be in the fixture. */
+        seed({
+          "both-1": mk("both-1", "Beide Seiten", {
+            updatedAt: "2026-05-01T00:00:00.000Z",
+            state: { players: [{ hero: "Daredevil", hp: 1 }], scenarios: [], removed: [], flags: {} },
+          }),
+          "both-2": mk("both-2", "Zweiter Bogen", { updatedAt: "2026-01-01T00:00:00.000Z" }),
+        }, "both-1");
+
+        /* Same sentinel campaign as caseImport and caseQuarantine, and for the
+           same reason — see the comment there. A move is the last moment at
+           which anything may be dropped, so a sheet this build cannot render
+           has to survive the handover byte for byte. */
+        var alien = mk("alien-1", "Fremde Kampagne", { campaignId: "no-such-campaign" });
+        alien.somethingWeDoNotKnow = 7;
+        var alienJson = JSON.stringify(alien);
+
+        var bundle = {
+          mcclog: 1,
+          exportedAt: "2026-04-03T00:00:00.000Z",
+          logs: {
+            "fresh-1": mk("fresh-1", "Vom alten Ort"),
+            "both-1": mk("both-1", "Beide Seiten", { updatedAt: "2026-02-01T00:00:00.000Z" }),
+            "both-2": mk("both-2", "Zweiter Bogen", {
+              updatedAt: "2026-06-01T00:00:00.000Z",
+              state: { players: [{ hero: "Elektra", hp: 4 }], scenarios: [], removed: [], flags: {} },
+            }),
+            "alien-1": alien,
+          },
+        };
+
+        var bytes = new TextEncoder().encode(JSON.stringify(bundle));
+        var cs = new CompressionStream("deflate-raw");
+        new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer().then(function (buf) {
+          var u8 = new Uint8Array(buf), bin = "";
+          for (var i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+          var payload = "d" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+          var asks = 0;
+          var f = document.createElement("iframe");
+          f.style.cssText = "width:1200px;height:900px";
+          f.src = "../index.html#migrate=" + payload;
+          f.onload = function () { setTimeout(check, 250); };
+          document.body.appendChild(f);
+          /* Stubbed before the frame's own script runs, same as caseShare. */
+          var iv = setInterval(function () {
+            try {
+              if (f.contentWindow) {
+                f.contentWindow.confirm = function () { asks++; return true; };
+              }
+            } catch (e) {}
+          }, 1);
+
+          function check() {
+            clearInterval(iv);
+            var w = f.contentWindow, d = f.contentDocument;
+            f0 = w;
+            var store = JSON.parse(localStorage.getItem("mcclog:logs") || "{}");
+            log("the handover brought the sheet that was only over there",
+              !!store["fresh-1"], Object.keys(store).join(","));
+            log("and the one this build cannot render", !!store["alien-1"]);
+            log("that one byte-identical",
+              store["alien-1"] && JSON.stringify(store["alien-1"]) === alienJson,
+              store["alien-1"] && JSON.stringify(store["alien-1"]));
+            log("nothing was added twice", Object.keys(store).length === 4,
+              Object.keys(store).length);
+
+            /* The date rule, both ways round. */
+            log("an older incoming copy leaves the newer one here alone",
+              store["both-1"] && store["both-1"].state.players[0].hero === "Daredevil",
+              store["both-1"] && store["both-1"].state.players[0].hero);
+            log("and does not touch its timestamp either",
+              store["both-1"] && store["both-1"].updatedAt === "2026-05-01T00:00:00.000Z",
+              store["both-1"] && store["both-1"].updatedAt);
+            log("a newer incoming copy replaces the older one here",
+              store["both-2"] && store["both-2"].state.players[0].hero === "Elektra",
+              store["both-2"] && store["both-2"].state.players[0].hero);
+            /* Stamping "now" would destroy the very field the rule reads, and
+               it would do it on the first handover. */
+            log("and arrives with its own timestamp, not with now",
+              store["both-2"] && store["both-2"].updatedAt === "2026-06-01T00:00:00.000Z",
+              store["both-2"] && store["both-2"].updatedAt);
+
+            log("asked once for the whole batch, not once per sheet",
+              asks === 1, asks);
+            log("the address no longer carries the handover",
+              w.location.hash === "", w.location.hash);
+            /* The app has to be usable afterwards, not merely full of data. */
+            log("the sheet is on screen afterwards",
+              !d.getElementById("campaign").hidden);
+            log("and the picker marks the one sheet it cannot show",
+              (d.getElementById("log-select").textContent.match(/⚠/g) || []).length === 1,
+              d.getElementById("log-select").textContent);
+            finish();
+          }
+        });
+      }
+
+
+      // --------------------------------------------------------- handover, new
+      /* The case the handover actually exists for: an address that has NEVER
+         been visited, where localStorage is empty because it belongs to the
+         origin. caseHandoff covers the merge rules; this one covers the boot.
+
+         Its own case rather than a second boot inside caseHandoff, because what
+         is being tested is the first visit — and there is only one of those per
+         store. */
+      function caseHandoffFresh() {
+        localStorage.clear();
+        pinLang("de");
+        var mk = function (id, title) {
+          return {
+            schemaVersion: 1, id: id, campaignId: "fear-no-evil", stateVersion: 1,
+            title: title, createdAt: "2026-04-01T00:00:00.000Z",
+            updatedAt: "2026-04-02T00:00:00.000Z",
+            state: {
+              players: [{ hero: "Daredevil", hp: 6 }], scenarios: [], removed: [], flags: {},
+            },
+          };
+        };
+        var bundle = {
+          mcclog: 1,
+          exportedAt: "2026-04-03T00:00:00.000Z",
+          logs: { "moved-1": mk("moved-1", "Erster Umzug"), "moved-2": mk("moved-2", "Zweiter Umzug") },
+        };
+
+        var bytes = new TextEncoder().encode(JSON.stringify(bundle));
+        var cs = new CompressionStream("deflate-raw");
+        new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer().then(function (buf) {
+          var u8 = new Uint8Array(buf), bin = "";
+          for (var i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]);
+          var payload = "d" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+          var f = document.createElement("iframe");
+          f.style.cssText = "width:1200px;height:900px";
+          f.src = "../index.html#migrate=" + payload;
+          f.onload = function () { setTimeout(check, 250); };
+          document.body.appendChild(f);
+          var iv = setInterval(function () {
+            try {
+              if (f.contentWindow) { f.contentWindow.confirm = function () { return true; }; }
+            } catch (e) {}
+          }, 1);
+
+          function check() {
+            clearInterval(iv);
+            var w = f.contentWindow, d = f.contentDocument;
+            f0 = w;
+            var store = JSON.parse(localStorage.getItem("mcclog:logs") || "{}");
+            log("a never-visited address takes both sheets over",
+              !!store["moved-1"] && !!store["moved-2"], Object.keys(store).join(","));
+            /* The whole point. A first visit normally asks which campaign to
+               start; after a handover there is nothing to ask, and a dialog on
+               top of the sheets that just arrived would look like data loss. */
+            log("and does not ask which campaign to start",
+              !d.getElementById("campaign-dialog").open);
+            log("one of them is open",
+              !!store[localStorage.getItem("mcclog:activeId")],
+              localStorage.getItem("mcclog:activeId"));
+            log("the sheet is on screen, not the empty state",
+              !d.getElementById("campaign").hidden);
+            /* Read off the sheet rather than spelled out: proves the state came
+               through, not merely the envelope. */
+            log("the sheet carries what came over",
+              d.querySelector(".player-card .text-input").value === "Daredevil",
+              d.querySelector(".player-card .text-input") &&
+              d.querySelector(".player-card .text-input").value);
+            log("the address no longer carries the handover",
+              w.location.hash === "", w.location.hash);
+            finish();
+          }
+        });
+      }
+      // ---------------------------------------------------------------- bundle
+      /* The same container as a FILE: one "export all" backup read back through
+         the ordinary import row. Also the regression guard that the older
+         single-sheet export still takes the old path. */
+      function caseBundle() {
+        localStorage.clear();
+        pinLang("de");
+        var answer = true, alerts = 0;
+        var f = document.createElement("iframe");
+        f.style.cssText = "width:1200px;height:900px";
+        f.src = "../index.html";
+        var iv = setInterval(function () {
+          try {
+            if (f.contentWindow) {
+              f.contentWindow.confirm = function () { return answer; };
+              f.contentWindow.alert = function () { alerts++; };
+            }
+          } catch (e) {}
+        }, 1);
+        f.onload = function () { setTimeout(start, 120); };
+        document.body.appendChild(f);
+
+        function readStore() {
+          try { return JSON.parse(localStorage.getItem("mcclog:logs") || "{}"); }
+          catch (e) { return {}; }
+        }
+
+        /* `ready` names what THIS drop waits for — see caseImport for why a
+           fixed sleep is not good enough. Passing null means "nothing should
+           change", and then a flat wait is the only thing that can be asserted. */
+        function dropFile(obj, ready, then) {
+          var w = f.contentWindow, d = f.contentDocument;
+          var file = new w.File([JSON.stringify(obj, null, 2)], "logs.json",
+            { type: "application/json" });
+          var dt = new w.DataTransfer();
+          dt.items.add(file);
+          var input = d.getElementById("file-import");
+          input.files = dt.files;
+          input.dispatchEvent(new w.Event("change", { bubbles: true }));
+          var waited = 0;
+          (function poll() {
+            var store = readStore();
+            if (ready ? ready(store) : waited >= 400) return then(store);
+            if (waited > 3000) {
+              log("import settled within 3s", false, Object.keys(store).join(","));
+              return then(store);
+            }
+            waited += 25;
+            setTimeout(poll, 25);
+          })();
+        }
+
+        function mk(id, title, over) {
+          var base = {
+            schemaVersion: 1, id: id, campaignId: "fear-no-evil", stateVersion: 1,
+            title: title, createdAt: "2026-07-01T00:00:00.000Z",
+            updatedAt: "2026-07-02T00:00:00.000Z",
+            state: {
+              players: [{ hero: "Echo", hp: 2 }], scenarios: [], removed: [], flags: {},
+            },
+          };
+          Object.keys(over || {}).forEach(function (k) { base[k] = over[k]; });
+          return base;
+        }
+        function bundleOf(logsField) {
+          return { mcclog: 1, exportedAt: "2026-07-03T00:00:00.000Z", logs: logsField };
+        }
+
+        function start() {
+          clearInterval(iv);
+          var w = f.contentWindow, d = f.contentDocument;
+          f0 = w;
+          w.confirm = function () { return answer; };
+          w.alert = function () { alerts++; };
+          answerCampaignDialog(d, "fear-no-evil");
+          var mine = Object.keys(readStore())[0];
+
+          // 1) Two sheets in one file, alongside the one already here.
+          dropFile(bundleOf({ "b-1": mk("b-1", "Erster"), "b-2": mk("b-2", "Zweiter") }),
+            function (s) { return !!s["b-1"] && !!s["b-2"]; }, function (s) {
+            log("a file with several sheets brings all of them",
+              !!s["b-1"] && !!s["b-2"], Object.keys(s).join(","));
+            log("and leaves the sheet that was already here",
+              !!s[mine], Object.keys(s).join(","));
+            log("the sheets are normalised on the way in",
+              s["b-1"].state.scenarios.length === 5, s["b-1"].state.scenarios.length);
+
+            // 2) Declining the one question imports nothing at all.
+            answer = false;
+            dropFile(bundleOf({ "b-3": mk("b-3", "Abgelehnt") }), null, function (s2) {
+              log("declining the question takes nothing over",
+                !s2["b-3"], Object.keys(s2).join(","));
+              answer = true;
+
+              // 3) A bundle from a newer build is refused BY NAME, not as junk.
+              var before = localStorage.getItem("mcclog:logs");
+              var alertsBefore = alerts;
+              dropFile({ mcclog: 99, logs: { "b-4": mk("b-4", "Aus der Zukunft") } },
+                null, function (s3) {
+                log("a newer bundle version changes nothing",
+                  !s3["b-4"] && localStorage.getItem("mcclog:logs") === before,
+                  Object.keys(s3).join(","));
+                log("and says so instead of failing silently",
+                  alerts > alertsBefore, alerts - alertsBefore);
+
+                // 4) An empty bundle is not an error, and not an import either.
+                var before2 = localStorage.getItem("mcclog:logs");
+                dropFile(bundleOf({}), null, function () {
+                  log("an empty bundle leaves the store alone",
+                    localStorage.getItem("mcclog:logs") === before2);
+
+                  // 5) The array shape is read too — a hand-edited file happens.
+                  dropFile(bundleOf([mk("b-5", "Als Liste")]),
+                    function (s) { return !!s["b-5"]; }, function (s5) {
+                    log("a bundle whose sheets are a list is read as well",
+                      !!s5["b-5"], Object.keys(s5).join(","));
+
+                    // 6) And the old single-sheet export still takes its path.
+                    dropFile(mk("single-1", "Einzeln wie früher"),
+                      function (s) { return !!s["single-1"]; }, function (s6) {
+                      log("a single-sheet export still imports as before",
+                        !!s6["single-1"], Object.keys(s6).join(","));
+                      log("and became the active sheet, as a single import does",
+                        localStorage.getItem("mcclog:activeId") === "single-1",
+                        localStorage.getItem("mcclog:activeId"));
+                      exported(s6);
+                    });
+                  });
+                });
+              });
+            });
+          });
+        }
+
+        /* 7) The writing half. The download is intercepted rather than let
+           through: a real one would land in the runner's download directory,
+           and what is being asserted is the CONTENT, not the browser's plumbing.
+           Both stubs are put back afterwards, so nothing later in the case
+           inherits them. */
+        /* The round trip that matters now that nothing in the app WRITES a
+           container any more: reading one back that names exactly the sheets
+           already here must be a no-op.
+
+           Built by hand rather than exported, and that is the point of keeping
+           the assertion at all. #migrate= hands over a container built
+           somewhere else — by a page left behind at the old address — so "a
+           container this build did not produce" is the normal case, not a
+           contrived one. Equal timestamps are not NEWER timestamps; if that
+           boundary ever flipped, a handover would overwrite the sheets it was
+           supposed to carry. */
+        function exported(before) {
+          var snapshot = localStorage.getItem("mcclog:logs");
+          dropFile({ mcclog: 1, exportedAt: "2026-01-01T00:00:00.000Z", logs: before },
+            null, function () {
+              log("reading a container of the sheets already here changes nothing",
+                localStorage.getItem("mcclog:logs") === snapshot);
+              finish();
+            });
+        }
+      }
+
+      // ---------------------------------------------------- account and sync
+      /* There is no backend under the test server, and that is exactly the
+         state this case is about: the overwhelming majority of the ways this
+         app is opened — a static mirror, a copy on a disk, GitHub Pages — have
+         no server behind them, and in every one of them the account layer has
+         to be invisible rather than broken.
+
+         Everything is asserted against the COMPUTED display, never against
+         node.hidden. A .menu-item carries display:flex, which beats the UA's
+         [hidden] rule outright, so the property can be true while the row sits
+         on the screen as an empty strip. That has happened in this project
+         once already, to the wordmark, and the assertion that missed it was
+         reading the property. */
+      function visible(w, node) {
+        return !!node && w.getComputedStyle(node).display !== "none";
+      }
+
+      function caseAccount() {
+        localStorage.clear();
+        pinLang("de");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          pick(d, "fear-no-evil");
+          fire(d.getElementById("campaign-form"), "submit");
+
+          /* sync.js asks the backend one question at boot and hides itself if
+             the answer is not JSON. The question is a real fetch, so the answer
+             arrives after this callback — hence the wait. Long enough for a
+             404 from a local static server by a wide margin. */
+          setTimeout(function () {
+            log("the account layer loaded", !!w.SYNC);
+            log("but the account row stays out of the menu with no backend",
+              !visible(w, d.getElementById("btn-account")));
+            log("and so does its heading",
+              !visible(w, d.getElementById("menu-account-heading")));
+            log("and its separator",
+              !visible(w, d.getElementById("menu-account-sep")));
+            /* The row that only means something while reading somebody else's
+               sheet. Same rule, and it is the one the display:flex trap would
+               have caught out. */
+            log("the adopt row is hidden outside a shared view",
+              !visible(w, d.getElementById("btn-adopt")));
+
+            /* Opening the dialog from a row that is not there must do nothing
+               rather than throw — a keyboard can still reach a hidden button in
+               some browsers, and an exception during a click handler is how the
+               menu stops working entirely. */
+            var dlg = d.getElementById("account-dialog");
+            w.SYNC.openDialog();
+            log("and asking for the dialog anyway opens nothing", !dlg.open);
+
+            /* The dialog's panes are markup, so their starting state is worth
+               pinning: exactly one visible, and it is the login one. A second
+               visible pane reads as a corrupted dialog. */
+            var panes = ["account-login", "account-register", "account-forgot",
+                         "account-reset", "account-in"];
+            var shown = panes.filter(function (id) { return visible(w, d.getElementById(id)); });
+            log("exactly one pane starts visible", shown.length === 1, shown.join(","));
+            log("and it is the login pane", shown[0] === "account-login", shown[0]);
+
+            /* The editing chrome is untouched by all of this. Asserted because
+               the account work hides rows for its own reasons, and hiding one
+               too many is a silent loss of a menu entry. */
+            log("the ordinary menu is unaffected",
+              ["btn-new", "btn-rename", "btn-delete", "btn-import"]
+                .every(function (id) { return visible(w, d.getElementById(id)); }));
+
+            /* And the share button still does what it always did. With no
+               account there is no short link to hand out, so it has to fall all
+               the way back to the self-contained fragment. */
+            /* defineProperty, not assignment: navigator.clipboard is a getter
+               on the prototype, so `w.navigator.clipboard = …` fails silently
+               and copyText() then falls through to window.prompt() — which in
+               a headless browser never returns and takes the whole run with
+               it. `sharebtn` stubs it the same way for the same reason. */
+            var copied = null;
+            Object.defineProperty(w.navigator, "clipboard", {
+              configurable: true,
+              value: { writeText: function (t) { copied = t; return Promise.resolve(); } },
+            });
+            d.getElementById("btn-share").click();
+            setTimeout(function () {
+              log("sharing still yields a self-contained link",
+                !!copied && copied.indexOf("#log=") !== -1, copied && copied.slice(0, 60));
+              finish();
+            }, 200);
+          }, 400);
+        });
+      }
+
+      // ------------------------------------------- somebody else's sheet
+      /* "?s=<id>" with no backend behind it. The failure is the interesting
+         half: a reader who follows a dead link must land on a sentence, not on
+         a campaign dialog asking them to start a run of their own — and, above
+         all, nothing of theirs may be touched on the way. */
+      function caseViewShare() {
+        localStorage.clear();
+        pinLang("de");
+        /* A sheet of the reader's own, so "nothing was written" is a statement
+           about a store that had something in it rather than about an empty
+           one. */
+        var mine = {
+          id: "mine-1", schemaVersion: 1, campaignId: "fear-no-evil", stateVersion: 3,
+          title: "Mein Bogen", createdAt: "2026-01-01T00:00:00.000Z",
+          updatedAt: "2026-01-02T00:00:00.000Z",
+          state: { expert: false, players: [{ hero: "Echo", deck: "", hp: null }],
+                   scenarios: [], removed: [], flags: {} },
+        };
+        seed({ "mine-1": mine }, "mine-1");
+        var before = localStorage.getItem("mcclog:logs");
+
+        /* boot() rather than bootVia(): bootVia waits for a rendered sheet or
+           the campaign dialog, and a dead share link produces neither — it
+           would sit there for two seconds and then report a failure of its own.
+           Its argument is concatenated onto the address, so a query string goes
+           in the same slot a fragment usually does. */
+        boot("?s=abcdefgh", function (frame, w, d) {
+          f0 = w;
+          setTimeout(function () {
+            log("the page went into shared-view mode",
+              d.documentElement.getAttribute("data-view") === "shared",
+              d.documentElement.getAttribute("data-view"));
+            log("the sheet picker is gone",
+              !visible(w, d.querySelector(".log-picker")));
+            log("and so is every way of editing a sheet",
+              ["btn-new", "btn-rename", "btn-delete", "btn-import"]
+                .every(function (id) { return !visible(w, d.getElementById(id)); }));
+            log("while the way to take a copy is offered",
+              visible(w, d.getElementById("btn-adopt")));
+
+            /* No backend answers, so the fetch fails and the reader is told
+               so. Which of the two sentences it is depends on whether the
+               static server answers 404 or refuses the connection, so the
+               assertion is that there IS one — pinning the wording here would
+               be pinning the test server's behaviour. */
+            var notice = d.getElementById("notice");
+            log("a dead link says so", visible(w, notice) && notice.textContent.length > 20,
+              notice.textContent.slice(0, 40));
+            log("and no sheet is rendered",
+              !visible(w, d.getElementById("campaign")));
+
+            /* The two that matter most. */
+            log("the reader is NOT asked to start a campaign",
+              !d.getElementById("campaign-dialog").open);
+            log("and nothing of theirs was written",
+              localStorage.getItem("mcclog:logs") === before,
+              localStorage.getItem("mcclog:logs"));
+            /* activeId belongs to the reader's own session and is written by
+               every ordinary boot. View mode must leave it exactly where the
+               reader left it, or coming back lands on a different sheet. */
+            log("nor was the active sheet changed",
+              localStorage.getItem("mcclog:activeId") === "mine-1",
+              localStorage.getItem("mcclog:activeId"));
+
+            /* The account layer stays out of a shared view even where a backend
+               does answer: being offered a login is not what somebody following
+               a link came for. */
+            log("no account row in a shared view",
+              !visible(w, d.getElementById("btn-account")));
+            finish();
+          }, 500);
+        });
+      }
+
+      // ------------------------------------------------------- tombstones
+      /* Deleting a sheet has to be remembered, not just done.
+
+         Without a record of it, an account cannot tell "deleted here" from
+         "never uploaded from here", and the next sync pulls the sheet straight
+         back down. A sheet returning from the dead is the worst thing a sync
+         can do, so the record is a stored fact rather than something inferred.
+
+         The server half cannot be exercised on this machine — the test server
+         speaks no PHP — so what is checked here is the half that lives in the
+         browser and that the sync depends on being true. */
+      function caseTombstone() {
+        var sheet = function (id, title, when) {
+          return {
+            id: id, schemaVersion: 1, campaignId: "fear-no-evil", stateVersion: 3,
+            title: title, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: when,
+            state: { expert: false, players: [{ hero: "Echo", deck: "", hp: null }],
+                     scenarios: [], removed: [], flags: {} },
+          };
+        };
+        var doomed = sheet("gone-1", "Wird gelöscht", "2026-01-02T00:00:00.000Z");
+        seed({ "gone-1": doomed, "keep-1": sheet("keep-1", "Bleibt", "2026-01-03T00:00:00.000Z") },
+          "gone-1");
+
+        boot("", function (frame, w, d) {
+          f0 = w;
+          w.confirm = function () { return true; };
+          d.getElementById("btn-delete").click();
+
+          var store = JSON.parse(localStorage.getItem("mcclog:logs") || "{}");
+          var tombs = JSON.parse(localStorage.getItem("mcclog:deleted") || "{}");
+          log("the sheet is gone from the store", !store["gone-1"],
+            Object.keys(store).join(","));
+          log("and its deletion is written down", !!tombs["gone-1"],
+            JSON.stringify(tombs));
+          log("as a timestamp, so it can be compared against an arriving copy",
+            /^\d{4}-\d{2}-\d{2}T/.test(tombs["gone-1"] || ""), tombs["gone-1"]);
+          log("the sheet that was not deleted is not written down",
+            !tombs["keep-1"], JSON.stringify(tombs));
+          /* Its own key, never inside the sheets: the record says what this
+             browser did, not what the campaign is, so it must not travel in an
+             export or a share link. */
+          log("and the record lives outside the sheets",
+            (localStorage.getItem("mcclog:logs") || "").indexOf("gone-1") === -1);
+
+          /* Bringing the sheet back — here by importing the very file somebody
+             would have exported before deleting it — has to retract the
+             record. Otherwise the next sync deletes it all over again, on the
+             server, behind the user's back. */
+          var file = new w.File([JSON.stringify(doomed, null, 2)], "gone-1.json",
+            { type: "application/json" });
+          var dt = new w.DataTransfer();
+          dt.items.add(file);
+          var input = d.getElementById("file-import");
+          input.files = dt.files;
+          input.dispatchEvent(new w.Event("change", { bubbles: true }));
+
+          setTimeout(function () {
+            var store2 = JSON.parse(localStorage.getItem("mcclog:logs") || "{}");
+            var tombs2 = JSON.parse(localStorage.getItem("mcclog:deleted") || "{}");
+            log("importing it back restores the sheet", !!store2["gone-1"],
+              Object.keys(store2).join(","));
+            log("and retracts the deletion", !tombs2["gone-1"],
+              JSON.stringify(tombs2));
+            finish();
+          }, 500);
+        });
+      }
+
+      var cases = { account: caseAccount, viewshare: caseViewShare,
+        tombstone: caseTombstone, round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, help: caseHelp, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
+        handoff: caseHandoff, handofffresh: caseHandoffFresh, bundle: caseBundle,
         sharebtn: caseShareButton };
       (cases[CASE] || caseBasic)();
     </script>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Datenschutz – Marvel Champions Kampagnen-Logbuch</title>
+    <meta name="description" content="Datenschutzerklärung des Marvel Champions Kampagnen-Logbuchs." />
+    <link rel="stylesheet" href="styles.css" />
+    <!-- A real page rather than a dialog in the app, and deliberately so: this
+         has to have an address somebody can link to, has to open without
+         JavaScript, and has to stay reachable when the app itself is broken.
+
+         Both languages live in this one file, one of them hidden. Not in
+         i18n.js: that dictionary is downloaded by every visitor on every load,
+         and this is two thousand words that almost nobody reads. Not two files
+         either — datenschutz.html and privacy.html would drift apart the first
+         time only one of them is corrected, and a privacy notice that
+         contradicts itself in the other language is worse than a clumsy one. -->
+  </head>
+  <body class="legal-page">
+    <!-- Shown until the four placeholders below are filled in. It is loud on
+         purpose: an unfinished privacy notice that looks finished is the
+         failure mode worth designing against, and test/lint.js refuses to pass
+         while any placeholder is still here. -->
+    <p class="legal-todo" id="legal-todo">
+      <strong>Diese Datenschutzerklärung ist noch nicht ausgefüllt.</strong>
+      Die mit <code>[[…]]</code> markierten Stellen müssen ersetzt werden, bevor
+      die Seite online geht. <code>node test/lint.js</code> sagt, welche.
+    </p>
+
+    <main class="legal">
+      <p class="legal-back"><a href="index.html">&larr; <span data-legal="back">Zurück zum Kampagnen-Logbuch</span></a></p>
+
+      <!-- ===================================================== German ==== -->
+      <article lang="de" id="legal-de">
+        <h1>Datenschutzerklärung</h1>
+
+        <p class="legal-lead">
+          Das Kampagnen-Logbuch ist ein privates Fan-Projekt. Es sammelt nichts,
+          was es nicht braucht, es misst kein Verhalten und es gibt nichts
+          weiter. Diese Seite sagt im Einzelnen, was trotzdem anfällt.
+        </p>
+
+        <h2>Kurz gesagt</h2>
+        <ul>
+          <li>Ohne Konto verlässt kein Kampagnenbogen dein Gerät. Er liegt im
+            Speicher deines Browsers, nicht bei uns.</li>
+          <li>Mit Konto kommt eine Kopie auf den Server, damit derselbe Bogen
+            auf mehreren Geräten steht. Wir lesen sie nicht aus.</li>
+          <li>Kein Tracking, keine Analyse, keine Werbung, keine
+            Weitergabe an Dritte zu deren Zwecken.</li>
+          <li>Kein Cookie-Banner, weil es außer der Anmeldung selbst nichts
+            gibt, wofür man einwilligen müsste.</li>
+        </ul>
+
+        <!-- Name and e-mail, no postal address. That is a decision, not an
+             oversight, and it holds for the English block below as well: German
+             supervisory authorities read the "contact details" of Art. 13(1)(a)
+             GDPR as a servable postal address, the operator weighed that
+             against publishing a private one for a hobby project and accepted
+             the risk knowingly. The same decision is why this file carries no
+             Impressum — that one would need the address outright. Do not add
+             either without asking first. -->
+        <h2>1. Verantwortlicher</h2>
+        <p>
+          Verantwortlich im Sinne der DSGVO ist:<br />
+          Thomas Büttner-Zimmermann<br />
+          E-Mail: <a href="mailto:Tom@marvelchampionspodcast.de">Tom@marvelchampionspodcast.de</a>
+        </p>
+
+        <h2>2. Was in deinem Browser bleibt</h2>
+        <p>
+          Deine Kampagnenbögen werden im <em>localStorage</em> deines Browsers
+          gespeichert, zusammen mit deiner Sprach- und Designwahl, dem Datum der
+          letzten Sicherung und einer Notiz darüber, welche Bögen du auf diesem
+          Gerät gelöscht hast. Diese Daten liegen ausschließlich auf deinem
+          Gerät und werden von uns nicht abgerufen.
+        </p>
+        <p>
+          Das ist kein Cookie zu Analyse- oder Werbezwecken, sondern die
+          Funktion der Anwendung selbst. Eine Einwilligung ist dafür nach
+          § 25 Abs. 2 Nr. 2 TDDDG nicht erforderlich — ohne diese Speicherung
+          gäbe es den Dienst nicht, den du ausdrücklich aufgerufen hast.
+        </p>
+
+        <h2>3. Aufruf der Seite (Server-Logfiles)</h2>
+        <p>
+          Beim Abruf der Seite überträgt dein Browser technisch notwendige
+          Daten an unseren Hoster (STRATO AG, Otto-Ostrowski-Straße 7,
+          10249 Berlin), insbesondere IP-Adresse, Zeitpunkt, angeforderte
+          Adresse, übertragene Datenmenge und Browserkennung. Das ist für die
+          Auslieferung unvermeidbar.
+        </p>
+        <p>
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte
+          Interesse ist der technische Betrieb und die Abwehr von Angriffen.
+          Mit dem Hoster besteht ein Vertrag zur Auftragsverarbeitung nach
+          Art. 28 DSGVO. Die Protokolle werden nach sieben Tagen gelöscht.
+        </p>
+
+        <h2>4. Konto</h2>
+        <p>
+          Ein Konto ist freiwillig; ohne eines funktioniert die Anwendung
+          vollständig. Legst du eines an, speichern wir:
+        </p>
+        <ul>
+          <li><strong>Benutzername</strong> — deine Wahl, frei erfunden sein darf sie.</li>
+          <li><strong>E-Mail-Adresse</strong> — ausschließlich, um ein vergessenes
+            Passwort zurücksetzen zu können. Es geht keine andere Post an sie,
+            es gibt keinen Newsletter.</li>
+          <li><strong>Passwort</strong> — niemals im Klartext, sondern nur als
+            Argon2id-Hash, aus dem sich das Passwort nicht zurückrechnen lässt.</li>
+          <li><strong>Zeitpunkt der Anlage</strong> und der letzten
+            Passwortänderung.</li>
+        </ul>
+        <p>
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO — ohne diese Daten
+          lässt sich das Konto nicht führen, um das du gebeten hast. Gespeichert
+          wird, bis du das Konto löschst.
+        </p>
+
+        <h2>5. Deine Kampagnenbögen auf dem Server</h2>
+        <p>
+          Bist du angemeldet, wird von jedem Bogen eine Kopie auf dem Server
+          abgelegt, damit derselbe Bogen auf mehreren Geräten steht. Ein Bogen
+          enthält, was du hineinschreibst: die Namen der Helden eurer Gruppe,
+          Kartennamen, Zahlen, freie Notizzeilen. Was ihr dort hineinschreibt,
+          entscheidet ihr.
+        </p>
+        <p>
+          Der Server behandelt einen Bogen als undurchsichtigen Text. Er liest
+          daraus genau zwei technische Felder — die Kennung des Bogens und den
+          Zeitpunkt der letzten Änderung — und legt alles Übrige unverändert ab.
+          Der Inhalt wird nicht ausgewertet, nicht durchsucht und nicht
+          statistisch verwendet. Gespeichert wird, bis du den Bogen oder das
+          Konto löschst.
+        </p>
+
+        <h2>6. Angemeldet bleiben</h2>
+        <p>
+          Nach der Anmeldung setzen wir ein Cookie mit einer zufälligen
+          Zeichenkette. In der Datenbank steht davon nur ein Hash, nicht der
+          Wert selbst. Das Cookie läuft nach 90 Tagen ohne Nutzung ab und wird
+          bei jeder Nutzung verlängert; „Abmelden“ löscht es sofort, eine
+          Passwortänderung entwertet alle anderen Sitzungen.
+        </p>
+        <p>
+          Dieses Cookie ist für die Anmeldung unbedingt erforderlich und
+          bedarf deshalb keiner Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG).
+        </p>
+
+        <h2>7. Passwort zurücksetzen</h2>
+        <p>
+          Forderst du ein neues Passwort an, schicken wir eine E-Mail mit einem
+          einmalig verwendbaren Link an die hinterlegte Adresse. In der
+          Datenbank steht auch davon nur ein Hash; er verfällt nach einer Stunde
+          und wird nach Gebrauch entwertet. Versandt wird über den Mailserver
+          unseres Hosters STRATO AG.
+        </p>
+
+        <h2>8. Schutz gegen Durchprobieren</h2>
+        <p>
+          Anmeldung, Registrierung und Passwortanforderung sind in der Zahl der
+          Versuche begrenzt, sonst ließe sich ein Passwort einfach erraten.
+          Dafür wird nicht deine IP-Adresse gespeichert, sondern nur ein mit
+          einem geheimen Schlüssel gebildeter Hash davon, zusammen mit einem
+          Zähler. Aus diesem Hash lässt sich die Adresse ohne den Schlüssel
+          nicht zurückgewinnen. Die Einträge werden nach spätestens einer Stunde
+          gelöscht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO
+          (Sicherheit des Dienstes).
+        </p>
+
+        <h2>9. Geteilte Bögen</h2>
+        <p>
+          Teilst du einen Bogen, erzeugt der Server dafür eine kurze zufällige
+          Kennung. Wer diese Kennung kennt, kann den Bogen ansehen — es gibt
+          davor keine Anmeldung. Der Link zeigt immer den aktuellen Stand. Du
+          kannst ihn jederzeit zurückziehen; das Löschen des Bogens zieht ihn
+          ebenfalls zurück. Überlege vor dem Teilen, was auf dem Bogen steht.
+        </p>
+        <p>
+          Ohne Konto funktioniert das Teilen anders und ganz ohne Server: der
+          Bogen steckt dann komprimiert in der Adresse selbst. Ein solcher Link
+          erreicht uns nie — der Teil einer Adresse hinter dem <code>#</code>
+          wird von Browsern grundsätzlich nicht an den Server geschickt.
+        </p>
+
+        <h2>10. MarvelCDB</h2>
+        <p>
+          Trägst du in ein Identitätsfeld eine Deck-Kennung oder einen
+          Deck-Link von <a href="https://marvelcdb.com" target="_blank" rel="noopener noreferrer">marvelcdb.com</a>
+          ein, ruft dein Browser dort den Namen des Helden ab. Dabei erfährt
+          marvelcdb.com die Deck-Kennung und, wie bei jedem Aufruf einer
+          fremden Seite, deine IP-Adresse. Vom Inhalt deines Bogens wird nichts
+          übertragen.
+        </p>
+        <p>
+          Das geschieht nur, wenn du ein Deck verknüpfst, und es ist der einzige
+          Zugriff der Anwendung auf einen fremden Dienst. Für die
+          Datenverarbeitung bei marvelcdb.com sind wir nicht verantwortlich.
+        </p>
+
+        <h2>11. Ko-fi</h2>
+        <p>
+          Der Spenden-Knopf im Fuß der Seite ist ein gewöhnlicher Link. Es wird
+          nichts von Ko-fi nachgeladen und nichts eingebettet; erst wenn du ihn
+          anklickst, verlässt du diese Seite und es gelten die
+          Datenschutzbestimmungen von Ko-fi.
+        </p>
+
+        <h2>12. Was nicht passiert</h2>
+        <p>
+          Es gibt keine Reichweitenmessung, kein Analysewerkzeug, keine
+          Werbenetzwerke, keine Profilbildung, keine automatisierte
+          Entscheidungsfindung und keinen Weiterverkauf von Daten. Es werden
+          keine Schriften, Bilder oder Skripte von fremden Servern nachgeladen —
+          alles liegt auf demselben Server wie die Seite.
+        </p>
+
+        <h2>13. Deine Rechte</h2>
+        <p>Du hast jederzeit das Recht auf:</p>
+        <ul>
+          <li><strong>Auskunft</strong> (Art. 15) und <strong>Datenübertragbarkeit</strong>
+            (Art. 20). Eine Kopie holst du dir zum Großteil selbst: Menü →
+            „Exportieren“ schreibt den geöffneten Bogen als JSON-Datei, und das
+            ist genau die Form, in der er auch auf dem Server liegt. Für alle
+            Bögen auf einmal oder für die Kontodaten genügt eine Nachricht an
+            die Adresse unter Punkt 1.</li>
+          <li><strong>Berichtigung</strong> (Art. 16) — Benutzername und Bögen
+            änderst du unmittelbar in der Anwendung.</li>
+          <li><strong>Löschung</strong> (Art. 17). „Konto löschen“ im
+            Kontodialog entfernt Konto, Bögen, Sitzungen und Teilen-Links
+            sofort und vollständig. Die Bögen in deinem Browser bleiben
+            erhalten; die löschst du dort einzeln.</li>
+          <li><strong>Einschränkung</strong> (Art. 18) und
+            <strong>Widerspruch</strong> (Art. 21) gegen Verarbeitungen, die auf
+            einem berechtigten Interesse beruhen.</li>
+          <li><strong>Beschwerde</strong> bei einer Datenschutz-Aufsichtsbehörde
+            (Art. 77).</li>
+        </ul>
+        <p>
+          Für alles, was nicht in der Anwendung selbst geht, genügt eine
+          formlose Nachricht an die Adresse unter Punkt 1.
+        </p>
+
+        <h2>14. Stand</h2>
+        <p>Diese Erklärung gilt in der Fassung vom 7. September 2026.</p>
+      </article>
+
+      <!-- ==================================================== English ==== -->
+      <article lang="en" id="legal-en" hidden>
+        <h1>Privacy notice</h1>
+
+        <p class="legal-lead">
+          The campaign log is a private fan project. It collects nothing it does
+          not need, measures no behaviour and passes nothing on. This page sets
+          out what nevertheless arises.
+        </p>
+
+        <h2>In short</h2>
+        <ul>
+          <li>Without an account, no campaign log ever leaves your device. It
+            lives in your browser's storage, not with us.</li>
+          <li>With an account, a copy is kept on the server so that the same log
+            is on several devices. We do not read it.</li>
+          <li>No tracking, no analytics, no advertising, no passing data to
+            third parties for their own purposes.</li>
+          <li>No cookie banner, because apart from signing in itself there is
+            nothing to consent to.</li>
+        </ul>
+
+        <h2>1. Controller</h2>
+        <p>
+          The controller within the meaning of the GDPR is:<br />
+          Thomas Büttner-Zimmermann<br />
+          E-mail: <a href="mailto:Tom@marvelchampionspodcast.de">Tom@marvelchampionspodcast.de</a>
+        </p>
+
+        <h2>2. What stays in your browser</h2>
+        <p>
+          Your campaign logs are stored in your browser's <em>localStorage</em>,
+          together with your language and theme choice, the date of your last
+          backup and a note of which logs you deleted on this device. That data
+          sits on your device only and is never retrieved by us.
+        </p>
+        <p>
+          This is not an analytics or advertising cookie but the function of the
+          application itself. Under § 25(2)(2) TDDDG no consent is required for
+          it — without this storage there would be no service of the kind you
+          deliberately opened.
+        </p>
+
+        <h2>3. Visiting the site (server logs)</h2>
+        <p>
+          When you load the page, your browser transmits technically necessary
+          data to our host (STRATO AG, Otto-Ostrowski-Straße 7, 10249 Berlin):
+          IP address, time, the address requested, the amount of data
+          transferred and the browser identification. This is unavoidable in
+          delivering a web page.
+        </p>
+        <p>
+          The legal basis is Art. 6(1)(f) GDPR; the legitimate interest is
+          operating the service and defending it against attack. A data
+          processing agreement under Art. 28 GDPR is in place with the host.
+          The logs are deleted after seven days.
+        </p>
+
+        <h2>4. Account</h2>
+        <p>
+          An account is optional; the application works fully without one. If
+          you create one, we store:
+        </p>
+        <ul>
+          <li><strong>Username</strong> — your choice, and it may be invented.</li>
+          <li><strong>E-mail address</strong> — solely so a forgotten password
+            can be reset. No other mail goes to it and there is no newsletter.</li>
+          <li><strong>Password</strong> — never in the clear, only as an
+            Argon2id hash from which the password cannot be recovered.</li>
+          <li><strong>The time</strong> the account was created and the password
+            last changed.</li>
+        </ul>
+        <p>
+          The legal basis is Art. 6(1)(b) GDPR — without this data the account
+          you asked for cannot be maintained. It is kept until you delete the
+          account.
+        </p>
+
+        <h2>5. Your campaign logs on the server</h2>
+        <p>
+          While you are signed in, a copy of each log is kept on the server so
+          that the same log is on several devices. A log contains whatever you
+          write into it: the names of your group's heroes, card names, numbers,
+          free-text lines. What goes in there is up to you.
+        </p>
+        <p>
+          The server treats a log as opaque text. It reads exactly two technical
+          fields out of it — the log's identifier and the time it last changed —
+          and stores everything else unchanged. The content is not evaluated,
+          not searched and not used statistically. It is kept until you delete
+          the log or the account.
+        </p>
+
+        <h2>6. Staying signed in</h2>
+        <p>
+          After you sign in we set a cookie holding a random string. Only a hash
+          of it is in the database, never the value. The cookie expires after 90
+          days without use and is extended on each use; "Sign out" deletes it at
+          once, and changing your password invalidates every other session.
+        </p>
+        <p>
+          This cookie is strictly necessary for signing in and therefore needs
+          no consent (§ 25(2)(2) TDDDG).
+        </p>
+
+        <h2>7. Resetting a password</h2>
+        <p>
+          If you ask for a new password we send a single-use link to the address
+          on record. Here too the database holds only a hash; it expires after
+          an hour and is invalidated once used. The mail is sent through the
+          mail server of our host STRATO AG.
+        </p>
+
+        <h2>8. Protection against guessing</h2>
+        <p>
+          Signing in, registering and requesting a password are limited in the
+          number of attempts, or a password could simply be guessed. For this we
+          do not store your IP address but only a keyed hash of it, together
+          with a counter. Without the key that hash cannot be turned back into
+          an address. The entries are deleted after an hour at most. The legal
+          basis is Art. 6(1)(f) GDPR (security of the service).
+        </p>
+
+        <h2>9. Shared logs</h2>
+        <p>
+          When you share a log, the server creates a short random identifier for
+          it. Anyone who knows that identifier can view the log — there is no
+          sign-in in front of it. The link always shows the current state. You
+          can revoke it at any time, and deleting the log revokes it too.
+          Consider what is on the sheet before you share it.
+        </p>
+        <p>
+          Without an account, sharing works differently and without any server:
+          the log then travels compressed inside the address itself. Such a link
+          never reaches us — the part of an address after the <code>#</code> is
+          never sent to a server by any browser.
+        </p>
+
+        <h2>10. MarvelCDB</h2>
+        <p>
+          If you enter a deck identifier or a deck link from
+          <a href="https://marvelcdb.com" target="_blank" rel="noopener noreferrer">marvelcdb.com</a>
+          into an identity field, your browser fetches the hero's name from
+          there. In doing so marvelcdb.com learns the deck identifier and, as
+          with any request to any site, your IP address. Nothing from the
+          content of your log is transmitted.
+        </p>
+        <p>
+          This happens only when you link a deck, and it is the application's
+          only access to an outside service. We are not responsible for the data
+          processing at marvelcdb.com.
+        </p>
+
+        <h2>11. Ko-fi</h2>
+        <p>
+          The donation button in the footer is an ordinary link. Nothing is
+          loaded from Ko-fi and nothing is embedded; only when you click it do
+          you leave this site, and Ko-fi's own privacy terms then apply.
+        </p>
+
+        <h2>12. What does not happen</h2>
+        <p>
+          There is no audience measurement, no analytics tool, no advertising
+          network, no profiling, no automated decision-making and no selling of
+          data. No fonts, images or scripts are loaded from other servers —
+          everything sits on the same server as the page.
+        </p>
+
+        <h2>13. Your rights</h2>
+        <p>You have the right at any time to:</p>
+        <ul>
+          <li><strong>Access</strong> (Art. 15) and <strong>data portability</strong>
+            (Art. 20). You can take most of a copy yourself: menu → "Export"
+            writes the log you have open as a JSON file, and that is exactly the
+            form it is held in on the server. For every log at once, or for the
+            account data, a message to the address under point 1 is enough.</li>
+          <li><strong>Rectification</strong> (Art. 16) — username and logs are
+            changed directly in the application.</li>
+          <li><strong>Erasure</strong> (Art. 17). "Delete account" in the account
+            dialog removes the account, the logs, the sessions and the share
+            links at once and completely. The logs in your browser are kept;
+            you delete those there individually.</li>
+          <li><strong>Restriction</strong> (Art. 18) and <strong>objection</strong>
+            (Art. 21) to processing based on a legitimate interest.</li>
+          <li><strong>Complaint</strong> to a data protection supervisory
+            authority (Art. 77).</li>
+        </ul>
+        <p>
+          For anything the application cannot do itself, an informal message to
+          the address under point 1 is enough.
+        </p>
+
+        <h2>14. Version</h2>
+        <p>This notice applies in the version of 7 September 2026.</p>
+      </article>
+    </main>
+
+    <script>
+      /* Language and theme, picked the same way the app picks them: an explicit
+         "?lang=" wins, then what the app stored for this browser, then the
+         browser's own setting. Kept in this file rather than pulled from
+         core.js — that script boots a whole application and expects a topbar,
+         a menu and a dozen dialogs to exist.
+
+         Everything degrades without scripting: German is what the markup ships
+         with, and the English article is the only thing that needs JavaScript
+         to appear. A privacy notice must be readable with scripts off, so the
+         one that is hidden by default is the translation, never the original. */
+      (function () {
+        var q = new URLSearchParams(location.search).get("lang");
+        var stored = null;
+        try { stored = localStorage.getItem("mcclog:lang"); } catch (e) { /* private mode */ }
+        var lang = (q === "de" || q === "en") ? q
+          : (stored === "de" || stored === "en") ? stored
+          : ((navigator.language || "de").toLowerCase().indexOf("en") === 0 ? "en" : "de");
+
+        document.documentElement.lang = lang;
+        document.getElementById("legal-de").hidden = lang !== "de";
+        document.getElementById("legal-en").hidden = lang !== "en";
+        document.title = (lang === "en" ? "Privacy" : "Datenschutz") +
+          " – Marvel Champions Kampagnen-Logbuch";
+        document.querySelector("[data-legal=back]").textContent =
+          lang === "en" ? "Back to the campaign log" : "Zurück zum Kampagnen-Logbuch";
+        document.querySelector(".legal-back a").setAttribute("href", "index.html?lang=" + lang);
+
+        var theme = null;
+        try { theme = localStorage.getItem("mcclog:theme"); } catch (e) { /* private mode */ }
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+
+        /* The unfinished banner takes itself down once the placeholders are
+           gone, so nobody has to remember to remove it by hand — remembering is
+           exactly what fails here. */
+        if (document.querySelector(".legal").textContent.indexOf("[[") === -1) {
+          document.getElementById("legal-todo").hidden = true;
+        }
+      })();
+    </script>
+  </body>
+</html>

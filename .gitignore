@@ -11,6 +11,22 @@
 # öffentlichen Seite erneut zu veröffentlichen.
 *.pdf
 
+# Die ausgefüllte Serverkonfiguration. Sie enthält den Pepper, und ein Pepper im
+# Repository ist kein Pepper. Die Vorlage daneben (config.sample.php) gehört
+# sehr wohl dazu — sie ist die Dokumentation.
+/api/config.php
+
+# Die SQLite-Datei, falls sie beim Entwickeln doch einmal im Repo landet.
+# Im Betrieb liegt sie außerhalb des Document Root (siehe docs/BETRIEB.md).
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Der fertig gepackte Auslieferungsordner. Erzeugt von tools/build-deploy.js,
+# also Ausgabe und keine Quelle — eine zweite Kopie der App im Repo würde von
+# der ersten wegdriften.
+/deploy/
+
 # Betriebssystem- und Editor-Reste
 Thumbs.db
 .DS_Store

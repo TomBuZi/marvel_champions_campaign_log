@@ -31,6 +31,7 @@ const root = path.resolve(__dirname, "..");
    assertions, so the floor keeps its teeth. */
 const CASES = {
   basic: 36, quarantine: 11, share: 8, sharebtn: 11, lang: 19, langpath: 7,
+  handoff: 12, handofffresh: 6, bundle: 11,
   print: 12,
   import: 13, lock: 20, lockconflict: 4, random: 20, randomspread: 3,
   appearance: 19, players: 23, migrate: 13, round: 12, roundlast: 8,
@@ -44,6 +45,7 @@ const CASES = {
   gmw: 27, gmwmarket: 30, gmwunits: 23, gmwexpert: 15, gmwprint: 16,
   aos: 32, aosevidence: 21, aosexpert: 13, aosprint: 13,
   csc: 12, cscexpert: 10, cscprint: 9,
+  account: 10, viewshare: 10, tombstone: 7,
 };
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);
 const PORT = Number(process.env.PORT || 8139);

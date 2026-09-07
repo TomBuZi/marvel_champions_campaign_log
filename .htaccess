@@ -1,0 +1,29 @@
+# Apache configuration for the app itself, used only where the app is served
+# from its own host. GitHub Pages ignores this file entirely, which is why
+# nothing here is load-bearing for the static build: every rule below has a
+# working fallback in the plain query string it rewrites to.
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # The short share link. /s/ab3kd9mn is what gets pasted into a group chat;
+  # the app itself only ever sees ?s=ab3kd9mn, which is also what it accepts
+  # directly. So the pretty form is a convenience and never the only way in --
+  # a host without mod_rewrite loses the short link, not the feature.
+  RewriteRule ^s/([0-9a-z]{8})/?$ index.html?s=$1 [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  # The app talks to exactly two hosts: itself, and marvelcdb.com for a deck
+  # lookup. Saying so in a policy turns "an injected script exfiltrates a sheet"
+  # from a possibility into a blocked request.
+  #
+  # 'unsafe-inline' for styles is here because the campaign modules set inline
+  # style on a handful of elements; scripts carry no such allowance and must not
+  # get one.
+  Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://marvelcdb.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "same-origin"
+</IfModule>
+
+Options -Indexes

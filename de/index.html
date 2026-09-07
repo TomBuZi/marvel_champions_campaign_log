@@ -14,7 +14,8 @@
 
          The target names index.html explicitly, so this works from file:// too,
          where a directory URL is a listing rather than a page. replace() keeps
-         a shared "#log=..." fragment and leaves no extra step in the back
+         whatever fragment came in — a shared "#log=..." as well as a
+         "#migrate=..." handover — and leaves no extra step in the back
          history; the refresh below is for whatever does not run scripts, such
          as crawlers and link previews. -->
     <script>

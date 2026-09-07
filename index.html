@@ -80,6 +80,12 @@
       <button id="btn-new" type="button" class="menu-item" data-i18n="newLog">Neuer Bogen …</button>
       <button id="btn-rename" type="button" class="menu-item" data-i18n="renameLog">Umbenennen …</button>
       <button id="btn-delete" type="button" class="menu-item danger" data-i18n="deleteLog">Löschen …</button>
+      <!-- Only ever visible while reading somebody else's sheet through a share
+           link, where it is the single way from "looking at it" to "playing
+           it". Hidden here rather than absent, because core.js decides at boot
+           and a row that appears out of nowhere is harder to reason about than
+           one that was always in the markup. -->
+      <button id="btn-adopt" type="button" class="menu-item" data-i18n="adoptLog" hidden>Als eigenen Bogen übernehmen</button>
 
       <hr class="menu-sep" />
 
@@ -96,6 +102,16 @@
       </button>
 
       <hr class="menu-sep" />
+
+      <!-- The account row. Its label is written by sync.js, because it says
+           either "Anmelden …" or the name of whoever is logged in — the same
+           reason the language and theme rows carry no data-i18n. Served without
+           a backend, or opened from file://, sync.js hides the whole section:
+           an account row that cannot lead anywhere is worse than none. -->
+      <p class="menu-heading" id="menu-account-heading" data-i18n="menuAccount" hidden>Konto</p>
+      <button id="btn-account" type="button" class="menu-item" hidden></button>
+
+      <hr class="menu-sep" id="menu-account-sep" hidden />
 
       <p class="menu-heading" data-i18n="menuView">Ansicht</p>
       <!-- Label and badge of these two rows are filled by core.js, since both
@@ -148,6 +164,134 @@
       </form>
     </dialog>
 
+    <!-- The account dialog: five panes in one <dialog>, exactly one of them
+         visible at a time. One dialog rather than five, because they are five
+         steps of the same errand and a stack of modals would make "back" mean
+         nothing. sync.js owns which pane is shown; every pane's own submit
+         button is the only way forward, so the browser's form validation and
+         Enter-to-submit work without a line of script. -->
+    <dialog id="account-dialog" class="dialog" aria-labelledby="account-title">
+      <div class="dialog-head">
+        <h2 id="account-title" data-i18n="accountTitle">Konto</h2>
+        <button
+          id="btn-account-close"
+          type="button"
+          class="help-close"
+          data-i18n-title="close"
+          data-i18n-aria="close">
+          ×
+        </button>
+      </div>
+
+      <!-- Every message the account layer has to give — an error from the
+           server, "check your mail", "12 sheets synced". role="status" so a
+           screen reader hears it without the focus having to move. -->
+      <p id="account-message" class="account-message" role="status" hidden></p>
+
+      <form id="account-login" class="account-pane">
+        <label class="field-label">
+          <span data-i18n="accountLoginName">Benutzername oder E-Mail</span>
+          <input id="login-name" type="text" autocomplete="username" required />
+        </label>
+        <label class="field-label">
+          <span data-i18n="accountPassword">Passwort</span>
+          <input id="login-password" type="password" autocomplete="current-password" required />
+        </label>
+        <div class="dialog-actions">
+          <button id="btn-to-forgot" type="button" class="btn btn-link" data-i18n="accountForgotLink">Passwort vergessen?</button>
+          <button id="btn-to-register" type="button" class="btn" data-i18n="accountRegisterLink">Konto anlegen</button>
+          <button type="submit" class="btn btn-primary" data-i18n="accountLogin">Anmelden</button>
+        </div>
+      </form>
+
+      <form id="account-register" class="account-pane" hidden>
+        <label class="field-label">
+          <span data-i18n="accountUsername">Benutzername</span>
+          <input id="reg-name" type="text" autocomplete="username" required minlength="3" maxlength="32" />
+        </label>
+        <label class="field-label">
+          <span data-i18n="accountEmail">E-Mail</span>
+          <input id="reg-email" type="email" autocomplete="email" required maxlength="254" />
+        </label>
+        <label class="field-label">
+          <!-- minlength mirrors valid_password() in api/lib/auth.php. Stated in
+               both places on purpose: the server one is the rule, this one is
+               the courtesy of saying so before the round trip. -->
+          <span data-i18n="accountPasswordNew">Passwort (mindestens 12 Zeichen)</span>
+          <input id="reg-password" type="password" autocomplete="new-password" required minlength="12" />
+        </label>
+        <p class="hint" data-i18n="accountRegisterHint"></p>
+        <!-- Art. 13 wants the notice available at the moment data is collected,
+             and this is that moment. A link rather than a wall of text, and
+             deliberately not a checkbox: consent is not the legal basis here —
+             the account is a contract the user asked for — and a tickbox would
+             claim otherwise. -->
+        <p class="hint">
+          <a href="legal.html" target="_blank" rel="noopener" data-i18n="accountPrivacyLink">Wie mit deinen Daten umgegangen wird</a>
+        </p>
+        <div class="dialog-actions">
+          <button id="btn-to-login" type="button" class="btn" data-i18n="accountLoginLink">Ich habe schon ein Konto</button>
+          <button type="submit" class="btn btn-primary" data-i18n="accountRegister">Konto anlegen</button>
+        </div>
+      </form>
+
+      <form id="account-forgot" class="account-pane" hidden>
+        <p class="hint" data-i18n="accountForgotHint"></p>
+        <label class="field-label">
+          <span data-i18n="accountEmail">E-Mail</span>
+          <input id="forgot-email" type="email" autocomplete="email" required maxlength="254" />
+        </label>
+        <div class="dialog-actions">
+          <button id="btn-forgot-back" type="button" class="btn" data-i18n="cancel">Abbrechen</button>
+          <button type="submit" class="btn btn-primary" data-i18n="accountForgotSend">Link schicken</button>
+        </div>
+      </form>
+
+      <form id="account-reset" class="account-pane" hidden>
+        <p class="hint" data-i18n="accountResetHint"></p>
+        <label class="field-label">
+          <span data-i18n="accountPasswordNew">Passwort (mindestens 12 Zeichen)</span>
+          <input id="reset-password" type="password" autocomplete="new-password" required minlength="12" />
+        </label>
+        <div class="dialog-actions">
+          <button type="submit" class="btn btn-primary" data-i18n="accountResetSave">Neues Passwort setzen</button>
+        </div>
+      </form>
+
+      <div id="account-in" class="account-pane" hidden>
+        <p id="account-who" class="account-who"></p>
+        <p id="account-sync" class="hint"></p>
+        <div class="dialog-actions">
+          <button id="btn-sync-now" type="button" class="btn" data-i18n="accountSyncNow">Jetzt abgleichen</button>
+          <button id="btn-logout" type="button" class="btn" data-i18n="accountLogout">Abmelden</button>
+        </div>
+
+        <hr class="menu-sep" />
+
+        <form id="account-change">
+          <label class="field-label">
+            <span data-i18n="accountPasswordCurrent">Aktuelles Passwort</span>
+            <input id="change-current" type="password" autocomplete="current-password" required />
+          </label>
+          <label class="field-label">
+            <span data-i18n="accountPasswordNew">Passwort (mindestens 12 Zeichen)</span>
+            <input id="change-next" type="password" autocomplete="new-password" required minlength="12" />
+          </label>
+          <p class="hint" data-i18n="accountChangeHint"></p>
+          <div class="dialog-actions">
+            <button type="submit" class="btn" data-i18n="accountChangeSave">Passwort ändern</button>
+          </div>
+        </form>
+
+        <hr class="menu-sep" />
+
+        <p class="hint" data-i18n="accountDeleteHint"></p>
+        <div class="dialog-actions">
+          <button id="btn-delete-account" type="button" class="btn danger" data-i18n="accountDelete">Konto löschen …</button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
       <div class="help-head">
         <h2 id="help-title" data-i18n="helpHeading">Hilfe – Bedienung</h2>
@@ -198,6 +342,13 @@
           <h3 data-i18n="helpShareH"></h3>
           <p data-i18n="helpShareP"></p>
         </section>
+        <!-- Directly after sharing, because the short link is the thing an
+             account buys that nothing else does. Before printing, because it is
+             still about the sheet rather than about the app. -->
+        <section>
+          <h3 data-i18n="helpAccountH"></h3>
+          <p data-i18n="helpAccountP"></p>
+        </section>
         <section>
           <h3 data-i18n="helpPrintH"></h3>
           <p data-i18n="helpPrintP"></p>
@@ -237,6 +388,13 @@
           data-i18n-title="thanksTitle">
           <span class="chip-icon" aria-hidden="true">☕</span><span data-i18n="thanks">Danke sagen</span><span class="chip-icon" aria-hidden="true">❤️</span>
         </a>
+        <!-- Its own chip rather than a line of its own: it has to be reachable
+             from every state of the app, and the footer is the one thing that
+             is always there. A real page, not a dialog, so the address can be
+             linked from elsewhere and opens without JavaScript. -->
+        <a class="chip-link" href="legal.html" data-i18n-title="privacyTitle">
+          <span class="chip-icon" aria-hidden="true">🔒</span><span data-i18n="privacy">Datenschutz</span>
+        </a>
       </p>
       <p class="disclaimer" data-i18n="disclaimer"></p>
     </footer>
@@ -249,6 +407,11 @@
          campaign calls while loading. Its own boot waits for DOMContentLoaded,
          so every campaign is registered by the time anything renders. -->
     <script src="core.js"></script>
+    <!-- The account layer, after core.js because it reads window.APP, which
+         core.js publishes while it parses. Entirely optional: with no backend
+         reachable — a static mirror, a file:// copy — it hides its own menu
+         section and the app is exactly what it was before accounts existed. -->
+    <script src="sync.js"></script>
     <!-- One script per campaign. The order here is only the registration order;
          WHERE a campaign appears in the log picker and in the new-log dialog is
          decided by campaignsByCode() in core.js, which sorts by MC number. -->
