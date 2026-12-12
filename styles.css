@@ -1860,6 +1860,184 @@
   color-scheme: dark;
 }
 
+/* ---------- Campaign skin: MC65, Shadowland ----------
+   The second log that is the back cover of a rulebook, and the same publisher
+   template as MC39 -- so the same trap first: the page is one full-page RASTER
+   (the orange comic border and the cream it bleeds into the sheet) with the
+   sheet's vectors laid over it. The border is a frame around the sheet, not
+   part of it, and stays out of --halftone and --hatch exactly as it does for
+   MC39 and MC45.
+
+   The vectors are clean and they are the sheet: white 67.0%, the grey of the
+   two lower panels #C7C8CA 11.8%, and 5.26% EACH for four panel tints -- pink
+   #E3BEC6, steel #A9CAD3, yellow #FFD07D, green #95CF9E. Every panel is
+   outlined in slate #6A6E8F, every checkbox and every line of text is the navy
+   ink #192533, the "SCENARIO" labels and the title's keyline are a second
+   navy #354B70, and the title pill is a stroke of #7389B4.
+
+   That is where it parts from MC39, which shares the template and the slate:
+   MC39 alternates pink and steel down its player blocks, this sheet gives each
+   player a colour of their own and repeats it in the grid's row bands. So the
+   four tints are not decoration here, they are what the sheet IS, and they get
+   tokens of their own (--sl-tint-1..4) that tint the player cards and the grid
+   rows -- the one palette in this file with per-player colour.
+
+   Roles: --bar is the printed ink #192533, as measured. --page is the second
+   ink #354B70, also as measured -- text holds 8.1 on it without any darkening.
+   --brick is derived between --page and the printed panel slate, which on its
+   own carries text at only 4.6. --pill is the title pill lifted until the ink
+   holds 7.4 and the dim text 4.8; the printed #7389B4 gives the ink only 4.4.
+   --panel-2 is the grey of the panels that belong to nobody.
+
+   The sheet prints no accent at all -- the checkboxes are white, the ink is
+   navy. So --zap is BORROWED from the pack's wordmark, as MC39's magenta is:
+   the middle band of the SHADOWLAND letters, #B23642, which white holds 6.0
+   on. The links take the darker band below it, #842A33. Named as borrowings,
+   not as measurements.
+
+   Dark mode keeps all of the sheet's colours rather than only the navy -- the
+   four tints become four dark tints of the same hues, the grey stays a grey,
+   and the red stays the accent, including the ticked checkbox. An all-navy
+   dark mode would read as a different campaign than its own light mode.
+
+   Four blocks, mirroring the ones above, and for the reason spelled out there:
+   a single [data-campaign] block outranks the bare :root inside the dark media
+   query and would paint the light palette in dark mode. The tints are in all
+   four as well, for the reason the delta-block trap gives: a token missing from
+   the light block keeps its dark value for anyone with a dark desktop. */
+:root[data-campaign="shadowland"] {
+  --page:      #354b70;   /* page field -- the printed second navy, as
+                             measured; text holds 8.1 on it             */
+  --bar:       #192533;   /* navy ink: bars, borders, ink outlines --
+                             the printed text and checkbox ink          */
+  --brick:     #4d5878;   /* mid slate, table body -- derived between
+                             --page and the printed panel slate #6A6E8F,
+                             text on it holds 6.5                       */
+  --panel-1:   #fbfbfc;   /* panel gradient, top -- the printed white   */
+  --panel-2:   #c7c8ca;   /* ... bottom: the printed grey of the panels
+                             that belong to no player                   */
+  --pill:      #a5b4d3;   /* heading pill, table header row -- the
+                             printed title pill #7389B4, lifted         */
+  --check:     #ffffff;   /* empty checkbox -- printed white            */
+  --zap:       #b23642;   /* accent red, borrowed from the wordmark
+                             because the sheet prints no accent at all  */
+  --ink:       #192533;   /* navy ink text, as printed                  */
+
+  /* The four player colours, as printed. */
+  --sl-tint-1: #e3bec6;   /* player 1 -- pink                           */
+  --sl-tint-2: #a9cad3;   /* player 2 -- steel                          */
+  --sl-tint-3: #ffd07d;   /* player 3 -- yellow                         */
+  --sl-tint-4: #95cf9e;   /* player 4 -- green                          */
+
+  --bg-input: #fdfdfe;
+  --text-dim: #3a425c;
+  --accent-strong: #0e1620;
+  --accent-2: #842a33;
+  /* Stays red: here the colour carries meaning, not identity. */
+  --danger: #a11208;
+  --glow: 0 0 0 3px rgba(178, 54, 66, 0.45);
+  --halftone: rgba(25, 37, 51, 0.16);
+  --hatch: rgba(25, 37, 51, 0.10);
+  --on-brick: #f4f6fa;
+  --on-page: #f4f6fa;
+  --on-zap: #ffffff;
+  --on-danger: #fff4ef;
+  --tick: #ff7b86;
+  --title-shadow: #f4f6fa;
+  --zap-strong: #d13a46;
+  --input-settled: #e4e6ea;
+  --backdrop: rgba(12, 18, 26, 0.55);
+  /* MC65 wordmark: red letters with a black keyline, printed straight onto the
+     cream of the cover -- no plate, no offset block. Read off the rendered
+     pixmap, because the mark is a CMYK raster: the letters run from #E4353B at
+     the top to #79262F at the bottom, with a skyline in the darker half, and
+     the keyline is near-black. The roles follow what the mark has, the way
+     MC01's do: the plate is the cream it sits on (#F9F2EF), the fill the
+     middle band of the letters (#B23642) -- 5.4 on that cream, where the
+     brighter top half lands on 3.9 -- and the black keyline becomes the
+     extrusion, which is also the border of the plate, where a keyline
+     belongs. Dark-on-light, like MC32 and MC60. */
+  --logo-fill:   #b23642;
+  --logo-plate:  #f9f2ef;
+  --logo-shadow: #1e1617;
+}
+/* --accent, --panel-border and --ink-shadow are left alone on purpose: they
+   are already defined as var(--bar) and follow it by themselves. */
+@media (prefers-color-scheme: dark) {
+  :root[data-campaign="shadowland"] {
+    --page: #0d121b; --bar: #b4c3e0; --brick: #27324a;
+    --panel-1: #19202c; --panel-2: #252a33; --pill: #2f3b55;
+    --check: #1b2230; --zap: #ff6b78; --ink: #edf0f5; --check-on: #ff6b78;
+    --sl-tint-1: #3b2730; --sl-tint-2: #1f3640;
+    --sl-tint-3: #3d321c; --sl-tint-4: #1e3a29;
+    --bg-input: #131925; --panel-border: #3a4760; --text-dim: #b2bacb;
+    --accent: #b4c3e0; --accent-strong: #dce3f1; --accent-2: #ff94a0;
+    --danger: #ff6b5c;
+    --glow: 0 0 0 3px rgba(255, 107, 120, 0.40);
+    --halftone: rgba(255, 255, 255, 0.06);
+    --hatch: rgba(255, 255, 255, 0.05);
+    --ink-shadow: 4px 4px 0 0 #06090e;
+    --on-brick: #edf0f5;
+    --on-page: #edf0f5;
+    --on-zap: #1a0d10;
+    --on-danger: #2b0a07;
+    --tick: #1a0d10;
+    --title-shadow: #06090e;
+    --zap-strong: #ff94a0;
+    --input-settled: #0d121a;
+    --backdrop: rgba(6, 9, 14, 0.6);
+  }
+}
+:root[data-campaign="shadowland"][data-theme="light"] {
+  --page: #354b70; --bar: #192533; --brick: #4d5878;
+  --panel-1: #fbfbfc; --panel-2: #c7c8ca; --pill: #a5b4d3;
+  --check: #ffffff; --zap: #b23642; --ink: #192533;
+  --sl-tint-1: #e3bec6; --sl-tint-2: #a9cad3;
+  --sl-tint-3: #ffd07d; --sl-tint-4: #95cf9e;
+  --bg-input: #fdfdfe; --panel-border: var(--bar); --text-dim: #3a425c;
+  --accent: var(--bar); --accent-strong: #0e1620; --accent-2: #842a33;
+  --danger: #a11208;
+  --glow: 0 0 0 3px rgba(178, 54, 66, 0.45);
+  --halftone: rgba(25, 37, 51, 0.16);
+  --hatch: rgba(25, 37, 51, 0.10);
+  --ink-shadow: 4px 4px 0 0 var(--bar);
+  --on-brick: #f4f6fa;
+  --on-page: #f4f6fa;
+  --on-zap: #ffffff;
+  --on-danger: #fff4ef;
+  --check-on: var(--bar);
+  --tick: #ff7b86;
+  --title-shadow: #f4f6fa;
+  --zap-strong: #d13a46;
+  --input-settled: #e4e6ea;
+  --backdrop: rgba(12, 18, 26, 0.55);
+  color-scheme: light;
+}
+:root[data-campaign="shadowland"][data-theme="dark"] {
+  --page: #0d121b; --bar: #b4c3e0; --brick: #27324a;
+  --panel-1: #19202c; --panel-2: #252a33; --pill: #2f3b55;
+  --check: #1b2230; --zap: #ff6b78; --ink: #edf0f5; --check-on: #ff6b78;
+  --sl-tint-1: #3b2730; --sl-tint-2: #1f3640;
+  --sl-tint-3: #3d321c; --sl-tint-4: #1e3a29;
+  --bg-input: #131925; --panel-border: #3a4760; --text-dim: #b2bacb;
+  --accent: #b4c3e0; --accent-strong: #dce3f1; --accent-2: #ff94a0;
+  --danger: #ff6b5c;
+  --glow: 0 0 0 3px rgba(255, 107, 120, 0.40);
+  --halftone: rgba(255, 255, 255, 0.06);
+  --hatch: rgba(255, 255, 255, 0.05);
+  --ink-shadow: 4px 4px 0 0 #06090e;
+  --on-brick: #edf0f5;
+  --on-page: #edf0f5;
+  --on-zap: #1a0d10;
+  --on-danger: #2b0a07;
+  --tick: #1a0d10;
+  --title-shadow: #06090e;
+  --zap-strong: #ff94a0;
+  --input-settled: #0d121a;
+  --backdrop: rgba(6, 9, 14, 0.6);
+  color-scheme: dark;
+}
+
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
 
@@ -2610,6 +2788,58 @@ button:focus-visible {
    of adding to it. */
 .panel > .player-field + .player-field { margin-top: 0.75rem; }
 
+/* ---------- MC65: one colour per player ----------
+   The Shadowland sheet tints each player block in its own colour and repeats
+   that colour in the grid's row bands, P1 to P4 -- see the palette comment for
+   why that is the sheet rather than decoration. Keyed on data-player, which the
+   module sets on both the card and the row, and scoped to this campaign: other
+   sheets carry data-player on their cards too and must stay untinted.
+
+   The card's own surface keeps --bg-input everywhere else; here it becomes the
+   panel gradient ending on the player's tint, the way the printed block fades
+   from white into its colour. The fields inside keep their own background, so
+   nothing typed sits on a tint. */
+:root[data-campaign="shadowland"] .player-card[data-player="1"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-1)); }
+:root[data-campaign="shadowland"] .player-card[data-player="2"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-2)); }
+:root[data-campaign="shadowland"] .player-card[data-player="3"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-3)); }
+:root[data-campaign="shadowland"] .player-card[data-player="4"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-4)); }
+
+/* The grid's rows are the printed bands: the whole row in the player's tint,
+   with the ink on it rather than the --on-brick of the table body, which is a
+   light colour made for the dark brick and would vanish on a pale tint. Ink
+   holds 8.6 or more on all four, light and dark. */
+:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="1"] { background: var(--sl-tint-1); }
+:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="2"] { background: var(--sl-tint-2); }
+:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="3"] { background: var(--sl-tint-3); }
+:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="4"] { background: var(--sl-tint-4); }
+.sheet-table.sl-table tbody tr { color: var(--ink); }
+.sheet-table.sl-table th[scope="row"] {
+  font-family: var(--font-head);
+  font-style: italic;
+  font-weight: 800;
+  width: 18%;
+}
+.sheet-table.sl-table thead th:not(:first-child),
+.sheet-table.sl-table td { width: 41%; }
+/* The scenario's name, printed small under its number, and upright where the
+   number is the italic heading face. */
+.sl-sub {
+  display: block;
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* A protégé the scenario 1 setup wants checked: its box is still empty, and a
+   player's identity carries its name. A heavier ring in the accent -- it
+   points, it does not close anything. Deliberately NOT dashed: a dashed border
+   is this file's idiom for a locked control, and this one is the opposite, a
+   control waiting to be used. */
+.flag.is-pending { border-color: var(--zap); border-width: var(--rule-heavy); }
+.sl-hint { margin: 0.6rem 0 0; }
+
 /* ---------- Player cards ---------- */
 /* The column count follows the number of players, not the available width.
    auto-fit decides how many tracks fit and then wraps, which put four players
@@ -3321,6 +3551,13 @@ body[class*="dnd-"] .entry-list { min-height: 2.2rem; outline: 1px dashed var(--
   .sheet-table.ps-table th[scope="row"] { font-size: 1rem; }
   .sheet-table.ps-table thead th:last-child,
   .sheet-table.ps-table td:last-child { width: auto; }
+  /* MC65 stacked: the row keeps its player's tint (the rule further up is
+     specific enough to outlast the white card this block gives every row), and
+     the fixed column widths have to go, or each stacked cell stays 41% wide. */
+  .sheet-table.sl-table th[scope="row"] { font-size: 1rem; }
+  .sheet-table.sl-table th[scope="row"],
+  .sheet-table.sl-table thead th:not(:first-child),
+  .sheet-table.sl-table td { width: auto; }
   .sheet-table.ms-table th[scope="row"] { font-size: 1rem; }
   .sheet-table.ms-table thead th:first-child,
   .sheet-table.ms-table thead th:nth-child(2) { width: auto; }

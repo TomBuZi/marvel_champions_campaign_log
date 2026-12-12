@@ -5,9 +5,10 @@
    "?c=mc16" den MC16-Bogen, "?c=mc21" den MC21-Bogen, "?c=mc27" den
    MC27-Bogen, "?c=mc32" den MC32-Bogen, "?c=mc40" den MC40-Bogen,
    "?c=mc39" den MC39-Bogen, "?c=mc45" den MC45-Bogen, "?c=mc50" den
-   MC50-Bogen, "?c=mc01" den MC01-Bogen, ohne Angabe kommt MC60. */
+   MC50-Bogen, "?c=mc01" den MC01-Bogen, "?c=mc65" den MC65-Bogen, ohne
+   Angabe kommt MC60. */
 var q = new URLSearchParams(location.search);
-var which = { mc01: "mc01", mc10: "mc10", mc16: "mc16", mc21: "mc21", mc27: "mc27", mc32: "mc32", mc39: "mc39", mc40: "mc40", mc45: "mc45", mc50: "mc50" }[q.get("c")] || "mc60";
+var which = { mc01: "mc01", mc10: "mc10", mc16: "mc16", mc21: "mc21", mc27: "mc27", mc32: "mc32", mc39: "mc39", mc40: "mc40", mc45: "mc45", mc50: "mc50", mc65: "mc65" }[q.get("c")] || "mc60";
 /* "?theme=dark" (oder light) nagelt das Theme fest — sonst folgt es dem System.
    Gebraucht fuer den Druckvergleich: der Druck muss schwarz auf weiss sein,
    auch aus einer Dark-Mode-Sitzung und auch mit einem Kampagnen-Skin. */
@@ -42,6 +43,32 @@ var logs = {
      Deshalb zeigt dieser Beispielbogen alles, was er zeigen kann — drei
      Spieler, einer mit verknuepftem Deck, und die beiden numerierten Zeilen
      in allen Fuellzustaenden. */
+  mc65: {
+    schemaVersion: 1, id: "seed-12", campaignId: "shadowland", stateVersion: 1,
+    title: "Shadowland, Durchgang 1",
+    createdAt: "2026-12-12T18:00:00.000Z", updatedAt: "2026-12-13T20:10:00.000Z",
+    state: {
+      expert: true,
+      players: [
+        /* Daredevil, und sein Schuetzling-Kaestchen bleibt absichtlich leer:
+           der Screenshot soll den Hinweis unter den Kaestchen zeigen. Dazu ein
+           verknuepftes Deck, damit der Chip im Screenshot steht. */
+        { hero: "Daredevil", hp: 7, deck: "1213577",
+          boon1: "Enhanced Reflexes", boon2: "Combat Training",
+          overpowering: { s1: true, s2: false } },
+        /* Nur #1 gefuellt: die Nummer ist Teil der Eintragung. */
+        { hero: "Iron Fist", hp: 10, boon1: "Skilled Investigator", boon2: "",
+          overpowering: { s1: false, s2: true } },
+        /* Drei Spieler, damit drei der vier Toene im Bild sind, die vierte
+           Zeile aber nicht erfunden wird. */
+        { hero: "Luke Cage", hp: 9, boon1: "", boon2: "",
+          overpowering: { s1: true, s2: true } }
+      ],
+      /* Gemischt gesetzt: gesetzte und leere Kaestchen im selben Bild. */
+      proteges: { archpriestess: true, elektra: false, gorgon: false,
+        daredevil: false, "lady-bullseye": false, "white-tiger": false }
+    }
+  },
   mc01: {
     schemaVersion: 1, id: "seed-11", campaignId: "core-set-campaign", stateVersion: 1,
     title: "Grundspiel Kampagne, Durchgang 1",

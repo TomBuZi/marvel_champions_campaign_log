@@ -1645,6 +1645,70 @@ for (const def of campaigns) {
       def.normalize({ sets: { "reality-tv": true } }).sets["reality-tv"] === undefined);
   }
 
+  if (def.id === "shadowland") {
+    /* The generic fixture feeds MC60's `scenarios` and MC21's `flags`, neither
+       of which is a thing on this sheet -- and neither is MC39's `longshot`,
+       although the player blocks are the same template. None of it may land. */
+    check(p + "no scenarios key on this sheet", once.scenarios === undefined);
+    check(p + "no flags key on this sheet", once.flags === undefined);
+    check(p + "no longshot key on this sheet",
+      def.normalize({ longshot: { s1: true } }).longshot === undefined);
+    check(p + "a notes field is not part of this sheet",
+      def.normalize({ notes: "anything" }).notes === undefined);
+
+    check(p + "the level defaults to standard", empty.expert === false);
+    check(p + "a tolerant truthy level reads as expert",
+      def.normalize({ expert: "true" }).expert === true);
+    check(p + "a standard sheet keeps its hidden hit points",
+      def.normalize({ expert: false, players: [{ hero: "Elektra", hp: 6 }] })
+        .players[0].hp === 6);
+
+    check(p + "player list capped at 4", once.players.length === 4, once.players.length);
+    check(p + "an empty player list still yields one player",
+      def.normalize({ players: [] }).players.length === 1);
+
+    const boons = def.normalize({
+      players: [{ boon1: "  Enhanced Reflexes  ", boon2: "x".repeat(200) }],
+    }).players[0];
+    check(p + "a boon line is trimmed free text",
+      boons.boon1 === "Enhanced Reflexes", JSON.stringify(boons.boon1));
+    check(p + "and capped like every other name field",
+      boons.boon2.length === 60, boons.boon2.length);
+
+    /* The Overpowering grid lives on the player, one box per scenario that is
+       asked -- scenario 3 has nothing after it to read the answer. That it sits
+       ON the player is the point: removing a player must take the row along. */
+    check(p + "every player carries the grid row, scenarios 1 and 2 only",
+      once.players.every(function (pl) { return eq(Object.keys(pl.overpowering), ["s1", "s2"]); }),
+      JSON.stringify(once.players.map(function (pl) { return pl.overpowering; })));
+    check(p + "a fresh player's row is empty",
+      empty.players[0].overpowering.s1 === false && empty.players[0].overpowering.s2 === false);
+    const over = def.normalize({ players: [{ overpowering: { s1: 1, s2: "no", s3: true } }] })
+      .players[0].overpowering;
+    check(p + "a grid box is a real boolean", over.s1 === true && over.s2 === false);
+    check(p + "an unknown scenario in the grid falls away", over.s3 === undefined);
+    check(p + "a grid that is not an object reads as empty",
+      eq(def.normalize({ players: [{ overpowering: "yes" }] }).players[0].overpowering,
+        { s1: false, s2: false }));
+    check(p + "no grid at the top level of the sheet", once.overpowering === undefined);
+
+    /* The six protégés, both editions name them, in English. */
+    check(p + "the six Dark Protégés are all there, in printed reading order",
+      eq(Object.keys(once.proteges),
+        ["archpriestess", "daredevil", "lady-bullseye", "elektra", "white-tiger", "gorgon"]),
+      JSON.stringify(Object.keys(once.proteges)));
+    check(p + "a protégé box survives as a real boolean",
+      def.normalize({ proteges: { daredevil: "true", gorgon: 0 } }).proteges.daredevil === true &&
+      def.normalize({ proteges: { daredevil: "true", gorgon: 0 } }).proteges.gorgon === false);
+    check(p + "an unknown protégé falls away",
+      def.normalize({ proteges: { krahllak: true } }).proteges.krahllak === undefined);
+    /* The Daredevil/Elektra rule is a hint drawn on screen, never stored: a
+       Daredevil identity on its own must not tick anything. */
+    check(p + "an identity alone checks off no protégé",
+      def.normalize({ players: [{ hero: "Daredevil" }, { hero: "Elektra" }] })
+        .proteges.daredevil === false);
+  }
+
   if (def.id === "core-set-campaign") {
     /* The leanest sheet in the app: four player blocks and nothing else. So the
        assertion is about the SHAPE being that small, not just about the usual

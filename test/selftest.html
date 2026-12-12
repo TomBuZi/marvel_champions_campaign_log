@@ -2909,6 +2909,276 @@
         });
       }
 
+      // ----------------------------------------------------------- MC65
+      /* Shadowland: MC39's player blocks, then a grid of players against two
+         scenarios and six named boxes. Three things are particular to it and
+         are what these cases are for: the grid's rows belong to the players
+         (they come and go, and renumber, with them), each player has a colour
+         of their own that the grid repeats, and a Daredevil or Elektra
+         identity raises a hint at the matching box without ticking or locking
+         anything. */
+      function slLog() {
+        return {
+          schemaVersion: 1, id: "sl1", campaignId: "shadowland", stateVersion: 1,
+          title: "Shadowland",
+          createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-02T00:00:00.000Z",
+          state: {
+            expert: true,
+            players: [{ hero: "", hp: null }],
+            /* Deliberately empty: normalize() has to read all six boxes and the
+               grid row out of a state that mentions none of them. */
+            proteges: {},
+          },
+        };
+      }
+
+      function caseSl() {
+        localStorage.clear();
+        pinLang("de");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          w.confirm = function () { return true; };
+          log("the new-sheet dialog offers Shadowland",
+            answerCampaignDialog(d, "shadowland"));
+          var markTrouble = wordmarkReads(w, d);
+          log("the wordmark names this campaign and reads on its plate",
+            markTrouble === null, markTrouble);
+
+          log("the grid is its own block", !!d.querySelector("[data-section=overpowering]"));
+          log("and the protégés are theirs", !!d.querySelector("[data-section=proteges]"));
+          log("and there are no scenario sections at all",
+            d.querySelectorAll('[data-section^="scenario-"]').length === 0);
+
+          function rows() { return d.querySelectorAll(".sl-table tbody tr"); }
+          function cards() { return d.querySelectorAll(".player-card"); }
+          function note() { return d.querySelector(".sl-hint"); }
+          function flag(key) { return d.querySelector('[data-protege="' + key + '"]'); }
+          /* Shown is read off the computed display, never off an attribute:
+             the note hides by being empty (.lock-note:empty). */
+          function shown(n) { return w.getComputedStyle(n).display !== "none"; }
+
+          log("one grid row for the one player", rows().length === 1, rows().length);
+          /* Read off the rendered labels rather than asserted one by one, so a
+             renamed scenario does not turn this into an assertion about
+             nothing; the German names are the ones the German print sets. */
+          var head = d.querySelector(".sl-table thead").textContent;
+          log("both scenarios are named in the header, scenario 3 is not",
+            /Szenario 1/.test(head) && /Schatten in der Nacht/.test(head) &&
+            /Szenario 2/.test(head) && /Schattenlabyrinth/.test(head) &&
+            !/Szenario 3/.test(head), head);
+
+          var names = Array.prototype.map.call(
+            d.querySelectorAll("[data-section=proteges] .flag > span"),
+            function (n) { return n.textContent; }).join();
+          log("six protégés, in the printed reading order",
+            names === "Archpriestess,Daredevil,Lady Bullseye,Elektra,White Tiger,Gorgon", names);
+          log("and their names are tagged English, as printed in both editions",
+            Array.prototype.every.call(
+              d.querySelectorAll("[data-section=proteges] .flag > span"),
+              function (n) { return n.getAttribute("lang") === "en"; }));
+          log("no hint while no identity asks for one",
+            !shown(note()), note().textContent);
+
+          var hero = cards()[0].querySelector(".text-input");
+          hero.value = "Daredevil";
+          fire(hero, "input");
+          log("a Daredevil identity raises the hint",
+            shown(note()) && /Daredevil/.test(note().textContent), note().textContent);
+          log("and marks that one box", flag("daredevil").classList.contains("is-pending") &&
+            !flag("elektra").classList.contains("is-pending"));
+          /* A hint, not a lock and not an automatic tick: the box is still the
+             player's to set. */
+          var ddBox = flag("daredevil").querySelector(".sheet-check");
+          log("the box stays unticked and operable",
+            ddBox.checked === false && ddBox.disabled === false);
+
+          d.querySelector(".btn-add").click();
+          log("a second player adds a second grid row",
+            cards().length === 2 && rows().length === 2, cards().length + "/" + rows().length);
+          log("and the hint survives the re-render",
+            /Daredevil/.test(note().textContent), note().textContent);
+          var hero2 = cards()[1].querySelector(".text-input");
+          hero2.value = "elektra";
+          fire(hero2, "input");
+          log("an Elektra identity joins it, matched without regard to case",
+            /Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
+            note().textContent);
+
+          tick(flag("daredevil").querySelector(".sheet-check"));
+          log("ticking Daredevil takes it out of the hint",
+            !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
+            note().textContent);
+          log("and out of the marking", !flag("daredevil").classList.contains("is-pending"));
+
+          /* Row 2, scenario 1 and row 1, scenario 2 — so that removing player 1
+             afterwards shows whether the answers travel with their player. */
+          tick(rows()[1].querySelectorAll(".sheet-check")[0]);
+          tick(rows()[0].querySelectorAll(".sheet-check")[1]);
+          var rowHeads = Array.prototype.map.call(
+            d.querySelectorAll(".sl-table tbody th"),
+            function (n) { return n.textContent; }).join();
+          log("the rows are headed as printed", rowHeads === "S1,S2", rowHeads);
+
+          d.querySelector(".btn-add").click();
+          d.querySelector(".btn-add").click();
+          log("four players, four grid rows", rows().length === 4, rows().length);
+          var cellTrouble = cellsAreCells(w, d);
+          log("every grid cell is still a table cell", cellTrouble === null, cellTrouble);
+
+          /* One colour per player, and the grid row wears the same one as the
+             card. Compared, not named: a retuned tint must not break this, a
+             tint that stops being applied must. */
+          var rowBgs = Array.prototype.map.call(rows(), function (r) {
+            return w.getComputedStyle(r).backgroundColor;
+          });
+          log("the four grid rows wear four different colours",
+            new Set(rowBgs).size === 4, rowBgs.join(" | "));
+          log("and each card ends on its row's colour",
+            Array.prototype.every.call(cards(), function (c, i) {
+              return w.getComputedStyle(c).backgroundImage.indexOf(rowBgs[i]) !== -1;
+            }), Array.prototype.map.call(cards(), function (c) {
+              return w.getComputedStyle(c).backgroundImage;
+            }).join(" | "));
+          log("the ink reads on every row's tint",
+            Array.prototype.every.call(rows(), function (r) {
+              var cs = w.getComputedStyle(r);
+              return contrast(cs.color, cs.backgroundColor) >= 4.5;
+            }));
+
+          /* Remove player 1: player 2 moves up, and the box ticked in ITS row
+             has to come along rather than stay at position 2. */
+          cards()[0].querySelector(".player-remove").click();
+          log("removing a player removes a grid row", rows().length === 3, rows().length);
+          log("the moved-up player's box moved with them",
+            rows()[0].querySelectorAll(".sheet-check")[0].checked === true &&
+            rows()[0].querySelectorAll(".sheet-check")[1].checked === false);
+          log("and the hint lost the Daredevil it no longer has a reason for",
+            !/Daredevil/.test(note().textContent), note().textContent);
+
+          w.dispatchEvent(new w.Event("pagehide"));
+          setTimeout(function () {
+            var all = JSON.parse(localStorage.getItem("mcclog:logs"));
+            var id = Object.keys(all)[0];
+            var st = all[id].state;
+            log("the grid row was stored on the player",
+              st.players[0].hero === "elektra" &&
+              st.players[0].overpowering.s1 === true && st.players[0].overpowering.s2 === false,
+              JSON.stringify(st.players[0]));
+            log("the protégés were stored by key, Daredevil alone ticked",
+              st.proteges.daredevil === true && st.proteges.elektra === false &&
+              st.proteges.archpriestess === false && st.proteges.gorgon === false,
+              JSON.stringify(st.proteges));
+            log("and the identity ticked nothing of its own accord",
+              Object.keys(st.proteges).filter(function (k) { return st.proteges[k]; }).length === 1);
+            finish();
+          }, 500);
+        });
+      }
+
+      function caseSlExpert() {
+        var seeded = slLog();
+        seeded.state.expert = false;
+        /* Filled in, but not visible at standard level — exactly the state that
+           would lose data if hiding were clearing. */
+        seeded.state.players = [{ hero: "Daredevil", hp: 6, boon1: "Enhanced Reflexes" }];
+        seed({ sl1: seeded }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var card = function () { return d.querySelector(".player-card"); };
+          var toggle = function () {
+            return d.querySelector("[data-section=players] .panel-head .flag .sheet-check");
+          };
+
+          log("the switch is in the player panel head", !!toggle());
+          log("it starts unticked", toggle().checked === false);
+          log("standard hides the hit points", !card().querySelector(".num-input"));
+          log("the boon lines are not hidden with them",
+            card().querySelectorAll(".text-input").length === 3,
+            card().querySelectorAll(".text-input").length);
+          log("standard leaves the grid row and all six protégés",
+            d.querySelectorAll("[data-section=overpowering] .sheet-check").length === 2 &&
+            d.querySelectorAll("[data-section=proteges] .sheet-check").length === 6);
+
+          toggle().checked = true;
+          fire(toggle(), "change");
+
+          log("expert reveals the hit points", !!card().querySelector(".num-input"));
+          log("and the value was still there",
+            card().querySelector(".num-input").value === "6",
+            card().querySelector(".num-input").value);
+          log("with Daredevil's printed starting hit points beside it",
+            /\/ 10/.test(card().querySelector(".num-hint").textContent),
+            card().querySelector(".num-hint").textContent);
+
+          toggle().checked = false;
+          fire(toggle(), "change");
+          log("switching back hides them again", !card().querySelector(".num-input"));
+
+          w.dispatchEvent(new w.Event("pagehide"));
+          setTimeout(function () {
+            var st = JSON.parse(localStorage.getItem("mcclog:logs")).sl1.state;
+            log("the sheet is back at standard", st.expert === false);
+            log("but the hidden hit points survived", st.players[0].hp === 6,
+              st.players[0].hp);
+            log("and the boon line was never at risk",
+              st.players[0].boon1 === "Enhanced Reflexes", st.players[0].boon1);
+            finish();
+          }, 500);
+        });
+      }
+
+      function caseSlPrint() {
+        var seeded = slLog();
+        seeded.state.players = [
+          { hero: "Daredevil", hp: 9, deck: "1213577", boon1: "Enhanced Reflexes", boon2: "Combat Training",
+            overpowering: { s1: true, s2: false } },
+          /* Only #1 filled: the number is the entry, so a blank #2 beside a
+             filled #1 has to stay readable as that on paper too. */
+          { hero: "Elektra", hp: 6, boon1: "Skilled Investigator",
+            overpowering: { s1: false, s2: true } },
+        ];
+        seeded.state.proteges = { daredevil: true, elektra: true, "white-tiger": true };
+        seed({ sl1: seeded }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          w.dispatchEvent(new w.Event("beforeprint"));
+          var pv = d.getElementById("print-view");
+          var text = pv.textContent;
+          log("print view built", pv.children.length > 0, pv.children.length);
+          log("print names the campaign", /Shadowland \(MC65\)/.test(text));
+          log("print carries both heroes",
+            /Daredevil/.test(text) && /Elektra/.test(text));
+          log("print says which level was played",
+            /\[x\] Expertenmodus/.test(text), text.slice(0, 120));
+          log("print carries the hit points",
+            /Lebenspunkte: 9/.test(text) && /Lebenspunkte: 6/.test(text));
+          log("print carries the boon lines by their number",
+            /Vorteil\/Upgrade #1: Enhanced Reflexes/.test(text) &&
+            /Vorteil\/Upgrade #2: Combat Training/.test(text), text);
+          log("and prints an empty one as empty",
+            /Vorteil\/Upgrade #2: —/.test(text), text);
+          /* One line per player, both columns on it, set or not: an unchecked
+             box is what scenario 2's setup reads as "no counter". */
+          log("print gives each player a grid line with both scenarios",
+            /S1: \[x\] Szenario 1 · \[ \] Szenario 2/.test(text) &&
+            /S2: \[ \] Szenario 1 · \[x\] Szenario 2/.test(text), text);
+          log("print ticks the removed protégés",
+            /\[x\] Daredevil/.test(text) && /\[x\] Elektra/.test(text) &&
+            /\[x\] White Tiger/.test(text));
+          log("and leaves the others unticked",
+            /\[ \] Archpriestess/.test(text) && /\[ \] Gorgon/.test(text));
+          var proLines = Array.prototype.filter.call(pv.querySelectorAll(".print-line"),
+            function (l) { return /^\[.\] (Archpriestess|Gorgon|Daredevil)$/.test(l.textContent); });
+          log("the protégé lines keep their English tag on paper",
+            proLines.length === 3 && proLines.every(function (l) { return l.getAttribute("lang") === "en"; }),
+            proLines.length);
+          log("print carries the one deck link there is",
+            (text.match(/Deck: marvelcdb\.com\/deck\/view\/1213577/g) || []).length === 1,
+            text);
+          finish();
+        });
+      }
+
       // ----------------------------------------------------------- MC01
       /* The leanest sheet in the app: four player blocks, four lines each, and
          nothing else at all. So these cases are mostly about the ABSENCE being
@@ -6597,6 +6867,7 @@
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
+        sl: caseSl, slexpert: caseSlExpert, slprint: caseSlPrint,
         sharebtn: caseShareButton };
       (cases[CASE] || caseBasic)();
     </script>

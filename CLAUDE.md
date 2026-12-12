@@ -227,7 +227,8 @@ Vorlagen, bewusst verschieden:
 | `campaigns/mad-titans-shadow.js` | das schlankeste einer Verlagskampagne: Spieler plus benannte Kästchen |
 | `campaigns/sinister-motives.js` | eine Zahl, aus der zwei abgeleitete Zustände fallen: erreichte Stufen und freigeschaltete Felder; dazu eine Liste, in der die Position Teil der Eintragung ist |
 | `campaigns/mutant-genesis.js` | Beschriftungen, die aus einer Wahl abgeleitet werden, ohne dass die Wahl entscheidet, was gespeichert bleibt; ein Gitter aus Kartensatz × Szenario; und die Grenze zwischen einer Sperre und einem Hinweis |
-| `campaigns/mojomania.js` | der kleinste Verlagsbogen, und der einzige, der gar nicht als Bogen verkauft wird: er steht auf der **Rückseite des Regelhefts**. Numerierte Freitextzeilen, deren Position die Eintragung mitträgt, und eine Anzeigereihenfolge, die je Sprache dem eigenen Druck folgt, weil die beiden Ausgaben dieselben sechs Kästchen verschieden anordnen |
+| `campaigns/mojomania.js` | der kleinste Verlagsbogen, und der erste, der gar nicht als Bogen verkauft wird: er steht auf der **Rückseite des Regelhefts**. Numerierte Freitextzeilen, deren Position die Eintragung mitträgt, und eine Anzeigereihenfolge, die je Sprache dem eigenen Druck folgt, weil die beiden Ausgaben dieselben sechs Kästchen verschieden anordnen |
+| `campaigns/shadowland.js` | dieselbe Regelheft-Rückseite und dieselben Spielerblöcke wie MC39, darunter ein Gitter, dessen Zeilen **an den Spielern hängen** statt an einer Position — wird ein Spieler entfernt, geht seine Zeile mit, und jeder Spieler trägt seine gedruckte Farbe auf Karte und Zeile; dazu ein **Hinweis aus einer Identität** (Daredevil, Elektra), der nichts sperrt und nichts ankreuzt |
 | `campaigns/next-evolution.js` | eine Tabelle, deren Zeile eine gedruckte Karte ist und deren gedruckte Spalten nur gelesen werden; eine Auswahl mit Eindeutigkeit über die Zeilen hinweg; und ein Feld, das erst mit dieser Auswahl aufgeht |
 | `campaigns/galaxys-most-wanted.js` | eine **wachsende** Auswahlliste aus einem festen Pool, deren Eindeutigkeit über alle Spieler hinweg gilt; ein gedrucktes Feld, das nicht abgefragt, sondern gerechnet wird — samt `migrate()`, die den alten Kontostand *exakt* umrechnet statt einen Standardwert zu raten; ein Feld, das per Index auf einen Spieler zeigt statt auf seinen Namen; und zwei Zahlen, aus denen der nächste Spielaufbau abgeleitet wird |
 | `campaigns/age-of-apocalypse.js` | sehr schlank: zwei Wahrheitswerte je gedruckter Zeile, die sich gegenseitig ausschließen und gemeinsam den Zeilennamen durchstreichen — dazu ein Bogen, dessen deutscher Druck vorlag, also nichts als Platzhalter stehen ließ |
@@ -409,7 +410,7 @@ nichts übrig ist.
   nur, weil jemand hingesehen hat — **jetzt fängt es ein Test**:
   `cellsAreCells()` in `test/selftest.html` liest für jede Zelle jeder
   `.sheet-table` das berechnete `display` und verlangt `table-cell`. Aufgerufen
-  wird es in `basic`, `smrep`, `mg`, `ne`, `aoa` und `aos` — also einmal je Kampagne,
+  wird es in `basic`, `smrep`, `mg`, `ne`, `aoa`, `aos` und `sl` — also einmal je Kampagne,
   die überhaupt eine Tabelle druckt (MC10, MC16, MC21 und MC39 haben keine, ihre
   Spielerspalten sind `.player-grid`). Nur in der
   Breitansicht sinnvoll: die Schmalvariante macht jede Zelle absichtlich zum
