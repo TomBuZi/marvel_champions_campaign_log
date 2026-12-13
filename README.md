@@ -9,7 +9,8 @@ Umgesetzt sind die Kampagnen **Fear No Evil (MC60)**,
 **The Rise of Red Skull (MC10)**, **The Galaxy's Most Wanted (MC16)**,
 **The Mad Titan's Shadow (MC21)**, **Sinister Motives (MC27)**,
 **Mutant Genesis (MC32)**, **MojoMania (MC39)**, **NeXt Evolution (MC40)**,
-**Age of Apocalypse (MC45)** und **Agents of S.H.I.E.L.D. (MC50)** — dazu
+**Age of Apocalypse (MC45)**, **Agents of S.H.I.E.L.D. (MC50)** und
+**Shadowland (MC65)** — dazu
 die **Grundspiel Kampagne (MC01)**, die einzige, deren Bogen nicht vom
 Herausgeber stammt.
 Die Kampagne wird beim Anlegen eines Bogens gewählt
@@ -45,13 +46,29 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     Szenario 5: Ronan der Ankläger kommt auf dem gedruckten Bogen kein einziges
     Mal vor, die Kästchen tragen die Unterzeile „Sieg-Anweisung für Szenarien
     #1 – 4“, und im Finale gibt es nichts festzuhalten außer dem Sieg.
-  * *MojoMania (MC39)* — die einzige Verlagskampagne ohne eigenen Bogen im
+  * *MojoMania (MC39)* — die erste Verlagskampagne ohne eigenen Bogen im
     Handel: ihr Kampagnenlogbuch steht auf der **Rückseite des Regelhefts**, in
     beiden Ausgaben. Je Spieler Identität, Lebenspunkte und zwei numerierte
     Freitextzeilen für einen Vorteil oder ein Upgrade — die Nummer sagt, aus
     welchem Szenario die Karte stammt. Dazu zwei Longshot-Kästchen und die
     sechs modularen Begegnungssets. Die beiden Drucke ordnen diese sechs
     verschieden an, deshalb folgt die Anzeige je Sprache ihrem eigenen Druck.
+  * *Shadowland (MC65)* — die zweite Kampagne, deren Logbuch die **Rückseite
+    des Regelhefts** ist, und dieselbe Vorlage wie MC39: die vier
+    Spielerblöcke sind Feld für Feld die von MojoMania. Darunter ein Gitter
+    „War deine Schleichende Korruption Überwältigend?“ — je Spieler eine Zeile,
+    je Szenario 1 und 2 eine Spalte — und die sechs aus der Kampagne
+    entfernten Dunklen Schützlinge. Wo der Bogen neben jeden Namen ein
+    Kästchen druckt, ist hier der **Name selbst der Schalter**: ein Klick
+    streicht ihn durch, ein zweiter nimmt es zurück; der Druck zeigt ihn
+    durchgestrichen mit „[x]“. Die Zeilen des Gitters gehören
+    zu den Spielern: sie kommen und gehen mit ihnen. Die farbigen
+    Spielerblöcke des Papiers übernimmt die App bewusst nicht — MC65 trägt
+    sein Farbschema wie jede andere Kampagne. Steht Daredevil oder Elektra in
+    einer Identität, ist dieser Schützling **durchgestrichen und gesperrt**,
+    denn der Aufbau von Szenario 1 streicht ihn; ein Hinweis darunter sagt,
+    warum. Gespeichert wird dieser Strich nicht: ändert sich die Identität, ist
+    er wieder weg, außer er war schon von Hand gesetzt.
   * *The Mad Titan's Shadow (MC21)* — der schlankeste Verlagsbogen: je Spieler
     Identität und Lebenspunkte, dazu neun benannte Kästchen in vier
     Szenario-Abschnitten. Sieben von ihnen sagen auf Papier denselben Satz
@@ -107,10 +124,11 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     unabhängig vom Ergebnis. Das Papier druckt dort kein Kästchen, sondern
     verlangt einen Stift; dass hier zusätzlich festgehalten wird, *welcher* der
     beiden Zweige gilt, ist Absicht — alles in diesen Spalten gilt „für den Rest
-    der Kampagne“. Die fünf Kästchen darunter sind die **Aufseher-Schergen**,
-    und Achtung auf die Leserichtung: die Überschrift heißt „Verfügbare
-    Aufseher-Schergen“, das Häkchen bedeutet „durchgestrichen“, also besiegt und
-    nicht mehr verfügbar. Es gibt keine Szenario-Tabelle: die fünf Szenarien von
+    der Kampagne“. Die fünf Namen darunter sind die **Aufseher-Schergen**, und
+    jeder ist selbst ein Schalter wie bei MC65: ein Klick streicht ihn durch.
+    Achtung auf die Leserichtung: die Überschrift heißt „Verfügbare
+    Aufseher-Schergen“, durchgestrichen heißt aber besiegt und nicht mehr
+    verfügbar. Es gibt keine Szenario-Tabelle: die fünf Szenarien von
     Unus bis En Sabah Nur kommen auf dem gedruckten Bogen nicht ein einziges Mal
     vor, und der fünfte Mission-Nebenplan *Den Professor beschützen* fehlt auch
     dort, weil er für Szenario 5 reserviert und nie zur Wahl ist.
@@ -189,6 +207,10 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     „Bleibender Schaden“. Die beiden Vorteil/Upgrade-Zeilen bleiben auf beiden
     Stufen stehen: sie werden nach jedem gewonnenen Szenario notiert, ganz
     unabhängig von der Stufe.
+  * *Shadowland (MC65)* — die verbleibenden Lebenspunkte, genau wie bei MC39 und
+    aus demselben Grund: der Bogen kennzeichnet sie nicht, das Regelheft unter
+    „Bleibender Schaden“ schon. Gitter und Schützlinge bleiben auf beiden Stufen
+    stehen.
   * *NeXt Evolution (MC40)* — die verbleibenden Lebenspunkte. Hier kennzeichnet
     der gedruckte Bogen sie **nicht**, das Regelheft aber schon, unter
     „Bleibender Schaden“: „Während einer Experten-Kampagne von NeXt Evolution
@@ -646,7 +668,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `core.js` | Speichern, mehrere Bögen, Quarantäne, Export/Import, Share-Link, Druck, Sprache, Theme, Kampagnen-Registry |
 | `widgets.js` | wiederverwendbare Bausteine: Checkbox, Zahlenfeld, Textfeld, Identitätsfeld mit Deck-Verknüpfung, Auswahl mit Ausschluss, Fortschrittszähler, Icon-Button, String-Liste mit Drag&Drop — jeweils mit optionalem gesperrten Zustand; dazu `copyText()`, die Zwischenablage-Anbindung der ganzen App |
 | `i18n.js` | `window.I18N = { de, en }` — nur Strings des Rahmens |
-| `heroes.js` | 68 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
+| `heroes.js` | 72 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
 | `marvelcdb.js` | Deck-Verweise von MarvelCDB: Kennung erkennen, Link bauen, Helden nachschlagen — der einzige Netzwerkzugriff der App |
 | `campaigns/fear-no-evil.js` | die Kampagne MC60: eigenes Datenmodell, eigenes Rendering, eigene Strings |
 | `campaigns/rise-of-red-skull.js` | die Kampagne MC10: feste Kartenpools mit ihren Eindeutigkeitsregeln und drei Szenariofelder; bewusst ohne Szenario-Tabelle |
@@ -656,7 +678,8 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `campaigns/next-evolution.js` | die Kampagne MC40: drei numerierte Auswahlfelder aus einem gedruckten Schurkensatz, zwei freie Zahlen, und ein Gitter, dessen drei gedruckte Spalten nur gelesen werden |
 | `campaigns/age-of-apocalypse.js` | die Kampagne MC45: eine Tabelle, deren zwei gedruckte Ergebnisspalten je ein Kästchen tragen, das das andere ausschließt und den Zeilennamen durchstreicht, dazu eine Überschrift über fünf benannten Kästchen |
 | `campaigns/galaxys-most-wanted.js` | die Kampagne MC16: Units als Währung, gruppenweit eindeutige Marktkarten, Bezahlbarkeitssperre, abgeleitete Zeilen |
-| `campaigns/mojomania.js` | die Kampagne MC39: der kleinste Verlagsbogen, und der einzige, der auf der Rückseite eines Regelhefts steht |
+| `campaigns/mojomania.js` | die Kampagne MC39: der kleinste Verlagsbogen, und der erste, der auf der Rückseite eines Regelhefts steht |
+| `campaigns/shadowland.js` | die Kampagne MC65: die Spielerblöcke von MC39, ein Gitter aus Spieler × Szenario, dessen Zeilen an den Spielern hängen, Schützlinge als Umschaltknöpfe, die sich selbst durchstreichen, und ein Strich, der aus einer Identität folgt, sperrt und nicht gespeichert wird |
 | `campaigns/core-set-campaign.js` | die Kampagne MC01: nur Spieler, mit zwei numerierten Freitextzeilen je Spieler — der schlankeste Bogen und das schlankeste Datenmodell von allen, und der einzige Bogen, der nicht vom Herausgeber stammt |
 | `campaigns/agents-of-shield.js` | die Kampagne MC50: eine Zählertabelle aus gedruckten Zeilen mal gedruckten Spalten, vier Szenariokästen, und ein Block aus 27 gedruckten Kombinationen, der nicht eingetragen, sondern aus neun Kästchen gerechnet wird — samt neun gezeichneten Symbolen, die ihren Kartennamen tragen |
 | `test/lint.js` | Prüfungen ohne Browser: Wörterbücher, Kampagnendefinition, Datenmodell, Paketierung |
@@ -732,7 +755,7 @@ unterschiedlich: `campaigns/fear-no-evil.js` zeigt abgeleiteten Zustand, gegense
 Sperren, eine Auslosung und ein `migrate()`; `campaigns/rise-of-red-skull.js` ist das
 schlanke Gegenstück — reine Eingabefelder, kein `migrate()`, keine erfundenen Felder;
 `campaigns/mad-titans-shadow.js` ist das kürzeste — Spieler plus benannte Kästchen;
-`campaigns/mojomania.js` ist der Fall ohne eigenen Bogen im Handel — er steht auf der
+`campaigns/mojomania.js` ist der erste Fall ohne eigenen Bogen im Handel — er steht auf der
 Rückseite des Regelhefts — und zeigt numerierte Freitextzeilen, deren Position die
 Eintragung mitträgt, sowie eine Anzeigereihenfolge, die je Sprache dem eigenen Druck
 folgt;
@@ -770,7 +793,7 @@ Bogen auffallen.
 ```bash
 python -m http.server 8137          # dann http://127.0.0.1:8137/
 node test/lint.js                   # Prüfungen ohne Browser
-node test/run-browser.js            # Selbsttest im echten Browser (964 Assertions)
+node test/run-browser.js            # Selbsttest im echten Browser (1049 Assertions)
 node test/run-browser.js print      # nur ein Fall: basic | quarantine | share | lang |
                                     #   langpath | print | import | lock |
                                     #   lockconflict | random | randomspread |
@@ -787,6 +810,8 @@ node test/run-browser.js print      # nur ein Fall: basic | quarantine | share |
                                     #   gmw | gmwmarket | gmwunits | gmwexpert |
                                     #   gmwprint |
                                     #   aos | aosevidence | aosexpert | aosprint |
+                                    #   csc | cscexpert | cscprint |
+                                    #   sl | slexpert | slprint |
                                     #   sharebtn
 BROWSER_LANG=de-DE node test/run-browser.js   # unter einer anderen Browser-Sprache
 ```
@@ -795,7 +820,7 @@ BROWSER_LANG=de-DE node test/run-browser.js   # unter einer anderen Browser-Spra
 praktisch für Screenshots und für den Druckvergleich. `?c=mc10` nimmt den MC10-Bogen,
 `?c=mc16` den MC16-Bogen, `?c=mc21` den MC21-Bogen, `?c=mc27` den MC27-Bogen,
 `?c=mc32` den MC32-Bogen, `?c=mc39` den MC39-Bogen, `?c=mc40` den MC40-Bogen,
-`?c=mc45` den MC45-Bogen, `?c=mc50` den MC50-Bogen und
+`?c=mc45` den MC45-Bogen, `?c=mc50` den MC50-Bogen, `?c=mc65` den MC65-Bogen und
 `?c=mc01` den MC01-Bogen statt MC60, `?expert=0` stellt
 den Bogen auf
 Standardstufe, und `?theme=dark` nagelt das
@@ -885,7 +910,7 @@ ist im Druck `display: none`.
 auf Tiefgrün mit Senfgelb, MC21 Indigo und Lavendel auf Rostorange mit Gold, MC27
 Karminrot und Altrosa auf Violett mit Pink, MC32 Teal und Minze auf Tiefteal mit
 Gold, MC39 Schiefer und Rosa mit Magenta, MC01 Mittelblau und Hellblau mit
-Cyan — jede aus dem Bogen der eigenen
+Cyan, MC65 Marineblau und Grau mit Rot — jede aus dem Bogen der eigenen
 Kampagne gemessen. Bei MC32 reichte die reine
 Vektormessung nicht: die orange Comic-Schraffur seines Randes ist ein Rasterbild und
 kommt in keiner Vektorfläche vor, sie lebt hier deshalb im Halbtonraster und in der
@@ -1031,11 +1056,13 @@ im Footer der Seite. Der Ko-fi-Link öffnet in einem neuen Tab und trägt
   nach Karte statt nach Position, weil der alphabetisch nach der *angezeigten*
   Sprache sortiert und die beiden Sprachen ihn deshalb verschieden ordnen
   können.
-* **MC39 und MC01 haben gar keine Kartentabelle**, und das ist ausdrücklich
-  gesagt, damit niemand den fehlenden Fall sucht. Auf beiden Bögen sind die
+* **MC39, MC65 und MC01 haben gar keine Kartentabelle**, und das ist ausdrücklich
+  gesagt, damit niemand den fehlenden Fall sucht. Auf allen drei Bögen sind die
   Kartenfelder Freitext, weil die Karte aus dem eigenen Deck des Spielers kommt
   — es gibt dort also nichts zu übersetzen und kein `de: null`, in keiner der
-  beiden Bedeutungen. MC16 ist der umgekehrte Sonderfall: eine Tabelle ohne ein
+  beiden Bedeutungen. Die sechs Dunklen Schützlinge von MC65 sind gedruckte
+  Namen, aber beide Ausgaben drucken sie englisch; sie stehen deshalb als feste
+  Namen im Modul, mit `lang="en"` in beiden Sprachen. MC16 ist der umgekehrte Sonderfall: eine Tabelle ohne ein
   einziges `de: null`, weil alle 28 Marktkarten übersetzt sind.
 * **Die deutschen Szenarionamen sind vorläufig.** Von MC60 gibt es noch keine
   offizielle deutsche Ausgabe; sie stehen als eine Zeile je Szenario in

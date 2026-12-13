@@ -1,7 +1,8 @@
 /* Marvel Champions — "MojoMania" (MC39) campaign log.
 
-   The one campaign in this app whose log is not sold as a sheet of its own.
-   There is no separate campaign-log PDF: the log is printed on the BACK COVER
+   The first campaign in this app whose log is not sold as a sheet of its own
+   (MC65 Shadowland is the second, on the same template). There is no separate
+   campaign-log PDF: the log is printed on the BACK COVER
    of the rules insert, in both editions, under "Kampagnenlogbuch" / "Campaign
    Log" and with the usual permission to photocopy it. So nothing here is
    invented — it is the same field-faithful reading as everywhere else, only of

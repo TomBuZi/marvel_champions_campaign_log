@@ -33,8 +33,10 @@
        printed rule text in every row.
      * EXACTLY FIVE checkboxes in the footer at y 507.5, at x 74.2, 162.5,
        261.2, 308.7 and 378.4, under the one heading "Available Overseer
-       minions:". That is the MC21 shape: one caption over named boxes, and the
-       checkbox itself is the "check here".
+       minions:". That is the MC21 shape: one caption over named boxes. On
+       screen each box is drawn as its own name, a toggle that strikes itself
+       out (flagToggle()), because the rule's word for marking a minion is
+       "strike its name". Still one boolean per printed box.
 
    THE TWO MARKS DO NOT MEAN THE SAME THING, and this is the thing about the
    sheet most easily got wrong. The rulebook (p. 6, DE p. 6): "update the
@@ -397,18 +399,24 @@
     return row;
   }
 
-  /* One box with its own wording — MC21's shape, and used here for the footer's
-     five named minions. */
-  function flagBox(labelText, cfg) {
-    var flag = W.el("label", "flag" + (cfg.struck ? " is-struck" : ""));
+  /* A name that is its own control: a toggle button that strikes itself out,
+     with no box beside it — MC65's shape, used here for the footer's five
+     named minions. The rule says to strike the name, and the name is what gets
+     pressed; a box beside a name that strikes itself only said the same thing
+     twice. aria-pressed carries the state and the stylesheet strikes on it, so
+     what is drawn is what a screen reader announces. Flipped in place, never
+     by a re-render, so the focus stays on the name just pressed. */
+  function flagToggle(labelText, cfg) {
+    var flag = W.el("button", "flag flag-toggle",
+      { type: "button", "aria-pressed": cfg.pressed ? "true" : "false" });
     var text = W.el("span", null, cfg.lang ? { lang: cfg.lang } : null);
     text.textContent = labelText;
     flag.appendChild(text);
-    flag.appendChild(W.checkbox({
-      checked: cfg.checked,
-      label: cfg.label || labelText,
-      onChange: cfg.onChange,
-    }));
+    flag.addEventListener("click", function () {
+      var next = flag.getAttribute("aria-pressed") !== "true";
+      flag.setAttribute("aria-pressed", next ? "true" : "false");
+      cfg.onChange(next);
+    });
     return flag;
   }
 
@@ -688,35 +696,28 @@
   function renderOverseers(t, lang, state, ctx) {
     var section = panel("overseers", t("secOverseers"));
 
-    /* One caption over named boxes — MC21's shape, and the sheet's: the five
-       minions sit in one footer strip under a single heading, and the checkbox
-       itself is the "strike his name" of the rule. The heading is already the
-       caption, so the row does not print it a second time. */
+    /* One caption over named toggles — the sheet's shape: the five minions
+       sit in one footer strip under a single heading, and pressing a name is
+       the "strike its name" of the rule. The row is a group labelled by that
+       heading, so a screen reader announces it once and then the plain names;
+       the row does not print it a second time. */
     var wrap = W.el("div", "player-field");
-    var row = W.el("div", "flag-row");
+    var row = W.el("div", "flag-row", { role: "group", "aria-labelledby": "h-overseers" });
     OVERSEERS.forEach(function (entry) {
-      var on = state.overseers[entry.slug];
-      /* Assigned before the box can ever be clicked, so the handler can reach
-         its own label: a re-render would take the focus off the box just
-         ticked, and the only visible change is the strike on this one name. */
-      var flag = flagBox(entryName(entry, lang), {
+      row.appendChild(flagToggle(entryName(entry, lang), {
         lang: entryLang(entry, lang),
-        checked: on,
-        struck: on,
-        label: t("secOverseers") + " – " + entryName(entry, lang),
+        pressed: state.overseers[entry.slug],
         onChange: function (next) {
           state.overseers[entry.slug] = next;
           ctx.save();
-          flag.classList.toggle("is-struck", next);
         },
-      });
-      row.appendChild(flag);
+      }));
     });
     wrap.appendChild(row);
     section.appendChild(wrap);
 
-    /* The heading says "Available", the tick says "struck", and those are
-       opposites. Spelled out under the boxes rather than left to the help text,
+    /* The heading says "Available", the strike says "gone", and those are
+       opposites. Spelled out under the names rather than left to the help text,
        because the reading is the sheet's and it is not obvious. */
     var hint = W.el("p", "hint");
     hint.textContent = t("overseerHint");
@@ -872,14 +873,14 @@
       "Die vier Zeilen der Tabelle sind die Mission-Nebenpläne, und ihre drei Textspalten — Spielaufbau, Besiegt, Nicht besiegt — sind gedruckter Regeltext, an dem nichts eingetragen wird. Eingetragen wird das Ergebnis, und zwar in den beiden Ergebnisspalten selbst.",
       "Auf dem Papier steht dort kein Kästchen: die Regel sagt, man solle den Namen durchstreichen und dann die Anweisung daneben befolgen. Das Häkchen IST dieses Durchstreichen, und weil es in der Spalte sitzt, hält es zugleich fest, welcher der beiden Zweige gilt — ein Bit mehr, als das Papier führt. Alles in diesen Spalten gilt „für den Rest der Kampagne“, das Papier erwartet also, dass man sich erinnert; ein Logbuch sollte das nicht.",
       "Beide Kästchen schließen einander aus: eine Mission ist entweder besiegt oder nicht. Der durchgestrichene Name ist dabei abgeblendet, die Zeile nicht — der Text der Ergebnisspalten bleibt gerade deshalb in Kraft, weil die Mission gespielt wurde.",
-      "Die fünf Kästchen darunter sind die Aufseher-Schergen, und dort kehrt sich die Leserichtung um: die Überschrift heißt „Verfügbare Aufseher-Schergen“, das Häkchen bedeutet aber „nicht mehr verfügbar“.",
+      "Die fünf Namen darunter sind die Aufseher-Schergen, und jeder ist selbst der Schalter: ein Klick streicht ihn durch, ein zweiter nimmt es zurück. Dort kehrt sich die Leserichtung um: die Überschrift heißt „Verfügbare Aufseher-Schergen“, ein durchgestrichener Name bedeutet aber „nicht mehr verfügbar“.",
       "Die beiden Markierungen des Bogens bedeuten auch nicht dasselbe: ein durchgestrichener Missionsname heißt „war im Spiel, also verbraucht“ — unabhängig vom Ergebnis —, ein durchgestrichener Scherge heißt „wurde besiegt“.",
     ],
     helpEn: [
       "The four rows of the table are the MISSION side schemes, and their three text columns — Setup, Defeated, Not Defeated — are printed rule text with nothing to enter. What is entered is the outcome, and it is entered in the two outcome columns themselves.",
       "The paper prints no box there: the rule says to strike out the name and then follow the instruction beside it. The tick IS that strike, and because it sits in the column it also records which of the two branches applied — one bit more than the paper carries. Everything in those columns holds “for the rest of the campaign”, so the paper expects you to remember which one you followed; a log should not have to.",
       "The two boxes exclude each other: a mission is either defeated or it is not. The struck name is dimmed and the row is not — the text of the outcome columns stays in force precisely because the mission was played.",
-      "The five boxes below are the OVERSEER minions, and there the reading turns around: the heading says “Available Overseer minions”, but the tick means “no longer available”.",
+      "The five names below are the OVERSEER minions, and each one is its own switch: a click strikes it out, a second takes it back. There the reading turns around: the heading says “Available Overseer minions”, but a struck name means “no longer available”.",
       "The sheet’s two marks do not mean the same thing either: a struck mission name means “it was in play, so it is spent” — whatever the outcome — while a struck minion means “it was defeated”.",
     ],
 
@@ -937,7 +938,7 @@
         /* "%s" = die Beschriftung der anderen Ergebnisspalte. */
         outcomeExcluded: "Diese Mission ist als „%s“ eingetragen. Beides zugleich kann nicht sein.",
         bothOutcomes: "Widerspruch: eine Mission ist als „Besiegt“ und als „Nicht besiegt“ eingetragen.",
-        overseerHint: "Ein Häkchen streicht den Namen durch: der Scherge wurde besiegt und ist nicht mehr verfügbar.",
+        overseerHint: "Ein Klick auf den Namen streicht ihn durch: der Scherge wurde besiegt und ist nicht mehr verfügbar.",
 
         /* ---- Wörtlich vom gedruckten Bogen, Seite 24 ---------------------- */
         secMissions: "Mission-Nebenpläne",
@@ -965,7 +966,7 @@
 
         outcomeExcluded: "This mission is recorded as “%s”. It cannot be both at once.",
         bothOutcomes: "Contradiction: a mission is recorded as both “Defeated” and “Not Defeated”.",
-        overseerHint: "A tick strikes the name out: the minion was defeated and is no longer available.",
+        overseerHint: "A click on a name strikes it out: the minion was defeated and is no longer available.",
 
         secMissions: "Mission Side Schemes",
         secOverseers: "Available Overseer minions",

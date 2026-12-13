@@ -2909,6 +2909,365 @@
         });
       }
 
+      // ----------------------------------------------------------- MC65
+      /* Shadowland: MC39's player blocks, then a grid of players against two
+         scenarios and six named boxes. Three things are particular to it and
+         are what these cases are for: the grid's rows belong to the players
+         (they come and go, and renumber, with them), each player has a colour
+         of their own that the grid repeats, and a Daredevil or Elektra
+         identity raises a hint at the matching box without ticking or locking
+         anything. */
+      function slLog() {
+        return {
+          schemaVersion: 1, id: "sl1", campaignId: "shadowland", stateVersion: 1,
+          title: "Shadowland",
+          createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-02T00:00:00.000Z",
+          state: {
+            expert: true,
+            players: [{ hero: "", hp: null }],
+            /* Deliberately empty: normalize() has to read all six boxes and the
+               grid row out of a state that mentions none of them. */
+            proteges: {},
+          },
+        };
+      }
+
+      function caseSl() {
+        localStorage.clear();
+        pinLang("de");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          w.confirm = function () { return true; };
+          log("the new-sheet dialog offers Shadowland",
+            answerCampaignDialog(d, "shadowland"));
+          var markTrouble = wordmarkReads(w, d);
+          log("the wordmark names this campaign and reads on its plate",
+            markTrouble === null, markTrouble);
+
+          log("the grid is its own block", !!d.querySelector("[data-section=overpowering]"));
+          log("and the protégés are theirs", !!d.querySelector("[data-section=proteges]"));
+          log("and there are no scenario sections at all",
+            d.querySelectorAll('[data-section^="scenario-"]').length === 0);
+
+          function rows() { return d.querySelectorAll(".sl-table tbody tr"); }
+          function cards() { return d.querySelectorAll(".player-card"); }
+          function note() { return d.querySelector(".sl-hint"); }
+          function flag(key) { return d.querySelector('[data-protege="' + key + '"]'); }
+          /* Shown is read off the computed display, never off an attribute:
+             the note hides by being empty (.lock-note:empty). */
+          function shown(n) { return w.getComputedStyle(n).display !== "none"; }
+          /* Read off the computed style too: a class nobody styles would pass
+             a classList check and strike nothing. */
+          function struck(key) {
+            return w.getComputedStyle(flag(key).querySelector("span"))
+              .textDecorationLine.indexOf("line-through") !== -1;
+          }
+          function pressed(key) { return flag(key).getAttribute("aria-pressed") === "true"; }
+
+          log("one grid row for the one player", rows().length === 1, rows().length);
+          /* Read off the rendered labels rather than asserted one by one, so a
+             renamed scenario does not turn this into an assertion about
+             nothing; the German names are the ones the German print sets. */
+          var head = d.querySelector(".sl-table thead").textContent;
+          log("both scenarios are named in the header, scenario 3 is not",
+            /Szenario 1/.test(head) && /Schatten in der Nacht/.test(head) &&
+            /Szenario 2/.test(head) && /Schattenlabyrinth/.test(head) &&
+            !/Szenario 3/.test(head), head);
+
+          var names = Array.prototype.map.call(
+            d.querySelectorAll("[data-section=proteges] .flag > span"),
+            function (n) { return n.textContent; }).join();
+          log("six protégés, in the printed reading order",
+            names === "Archpriestess,Daredevil,Lady Bullseye,Elektra,White Tiger,Gorgon", names);
+          log("and their names are tagged English, as printed in both editions",
+            Array.prototype.every.call(
+              d.querySelectorAll("[data-section=proteges] .flag > span"),
+              function (n) { return n.getAttribute("lang") === "en"; }));
+          /* The name is the control: a toggle button, no box beside it. The
+             state lives in aria-pressed, because that is what a screen reader
+             announces and what the stylesheet strikes on. */
+          log("the protégés carry no checkboxes",
+            d.querySelectorAll("[data-section=proteges] input[type=checkbox]").length === 0);
+          log("each name is a toggle button, unpressed on a fresh sheet",
+            Array.prototype.every.call(
+              d.querySelectorAll("[data-section=proteges] .flag"),
+              function (n) {
+                return n.tagName === "BUTTON" && n.type === "button" &&
+                  n.getAttribute("aria-pressed") === "false";
+              }));
+          /* The expert switch is a boxed flag on the same sheet. A boxed flag
+             takes its height from the 1.5rem box, a bare name from its line
+             box; the two agree only because the body's line height happens to
+             come out at 1.5rem. Measured, so a retuned line height or font
+             size cannot make the names a row of shorter pills unnoticed. */
+          var boxedH = d.querySelector("[data-section=players] .panel-head .flag")
+            .getBoundingClientRect().height;
+          var toggleH = flag("gorgon").getBoundingClientRect().height;
+          log("a name button stands as tall as a boxed flag",
+            Math.abs(boxedH - toggleH) < 1, toggleH + " vs " + boxedH);
+          log("and the buttons are grouped under the panel heading",
+            d.querySelector("[data-section=proteges] [role=group]").getAttribute("aria-labelledby") ===
+              d.querySelector("[data-section=proteges] h2").id);
+          log("no note while no identity strikes anything",
+            !shown(note()), note().textContent);
+          log("and no name struck on a fresh sheet",
+            ["archpriestess", "daredevil", "lady-bullseye", "elektra", "white-tiger", "gorgon"]
+              .every(function (k) { return !struck(k); }));
+          log("and every name can be pressed",
+            Array.prototype.every.call(d.querySelectorAll("[data-section=proteges] .flag"),
+              function (n) { return n.disabled === false; }));
+
+          /* Scenario 1's setup, drawn: an identity that carries a protégé's
+             name strikes that protégé and holds it struck. */
+          var hero = cards()[0].querySelector(".text-input");
+          hero.value = "Daredevil";
+          fire(hero, "input");
+          log("a Daredevil identity strikes Daredevil",
+            pressed("daredevil") && struck("daredevil"));
+          log("and locks it, with the reason on the button",
+            flag("daredevil").disabled === true && /Daredevil/.test(flag("daredevil").title),
+            flag("daredevil").title);
+          log("and in the note under the names",
+            shown(note()) && /Daredevil/.test(note().textContent), note().textContent);
+          log("Elektra is left alone",
+            !pressed("elektra") && !struck("elektra") && flag("elektra").disabled === false);
+          flag("daredevil").click();
+          log("a click on the locked name changes nothing",
+            pressed("daredevil") && struck("daredevil"));
+          /* Read off the computed style: the lock has to LOOK like every other
+             lock in the app, not merely be disabled. */
+          log("the lock is drawn with the app's lock idiom",
+            w.getComputedStyle(flag("daredevil")).borderTopStyle === "dashed" &&
+            w.getComputedStyle(flag("elektra")).borderTopStyle !== "dashed");
+
+          d.querySelector(".btn-add").click();
+          log("a second player adds a second grid row",
+            cards().length === 2 && rows().length === 2, cards().length + "/" + rows().length);
+          log("and the derived strike survives the re-render",
+            pressed("daredevil") && struck("daredevil") && flag("daredevil").disabled === true &&
+            /Daredevil/.test(note().textContent), note().textContent);
+          var hero2 = cards()[1].querySelector(".text-input");
+          hero2.value = "elektra";
+          fire(hero2, "input");
+          log("an Elektra identity strikes hers too, matched without regard to case",
+            pressed("elektra") && struck("elektra") &&
+            /Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
+            note().textContent);
+
+          var gLive = flag("gorgon");
+          gLive.click();
+          log("pressing Gorgon strikes it by hand",
+            pressed("gorgon") && struck("gorgon") && gLive.disabled === false);
+          /* In place, not by re-rendering: a new button would mean the focus
+             left the one just pressed. */
+          log("without re-rendering the button", flag("gorgon") === gLive);
+          log("and the note claims no reason for it", !/Gorgon/.test(note().textContent),
+            note().textContent);
+
+          /* Row 2, scenario 1 and row 1, scenario 2 — so that removing player 1
+             afterwards shows whether the answers travel with their player. */
+          tick(rows()[1].querySelectorAll(".sheet-check")[0]);
+          tick(rows()[0].querySelectorAll(".sheet-check")[1]);
+          var rowHeads = Array.prototype.map.call(
+            d.querySelectorAll(".sl-table tbody th"),
+            function (n) { return n.textContent; }).join();
+          log("the rows are headed as printed", rowHeads === "S1,S2", rowHeads);
+
+          d.querySelector(".btn-add").click();
+          d.querySelector(".btn-add").click();
+          log("four players, four grid rows", rows().length === 4, rows().length);
+          log("the hand-set strike survives the re-render", pressed("gorgon") && struck("gorgon"));
+          flag("lady-bullseye").click();
+          log("pressing Lady Bullseye strikes hers",
+            pressed("lady-bullseye") && struck("lady-bullseye"));
+          flag("lady-bullseye").click();
+          log("and a second press takes the strike off again",
+            !pressed("lady-bullseye") && !struck("lady-bullseye"));
+          var cellTrouble = cellsAreCells(w, d);
+          log("every grid cell is still a table cell", cellTrouble === null, cellTrouble);
+
+          /* The paper tints each player; the app deliberately does not, and
+             keeps to the campaign's palette like every other sheet. Guarded,
+             because "the sheet has them" is the obvious reason somebody would
+             bring the tints back. */
+          var rowBgs = Array.prototype.map.call(rows(), function (r) {
+            return w.getComputedStyle(r).backgroundColor;
+          });
+          /* Two values are the zebra stripe every .sheet-table draws; four
+             would be a colour per player. */
+          log("the grid rows wear the table's stripes, no per-player tints",
+            new Set(rowBgs).size <= 2 && rowBgs[0] === rowBgs[2] && rowBgs[1] === rowBgs[3],
+            rowBgs.join(" | "));
+          var cardBgs = Array.prototype.map.call(cards(), function (c) {
+            var cs = w.getComputedStyle(c);
+            return cs.backgroundColor + " " + cs.backgroundImage;
+          });
+          log("and so do the player cards", new Set(cardBgs).size === 1, cardBgs.join(" | "));
+
+          /* Remove player 1: player 2 moves up, and the box ticked in ITS row
+             has to come along rather than stay at position 2. */
+          cards()[0].querySelector(".player-remove").click();
+          log("removing a player removes a grid row", rows().length === 3, rows().length);
+          log("the moved-up player's box moved with them",
+            rows()[0].querySelectorAll(".sheet-check")[0].checked === true &&
+            rows()[0].querySelectorAll(".sheet-check")[1].checked === false);
+          log("Daredevil's strike went with the identity that caused it",
+            !pressed("daredevil") && !struck("daredevil") && flag("daredevil").disabled === false &&
+            !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
+            note().textContent);
+
+          /* Struck by hand first, then by an identity as well, then the
+             identity changes: the hand-set strike stays, the derived one on
+             Elektra goes. */
+          flag("daredevil").click();
+          var hero1 = cards()[0].querySelector(".text-input");
+          hero1.value = "Daredevil";
+          fire(hero1, "input");
+          log("an identity can lock a name that was already struck by hand",
+            pressed("daredevil") && flag("daredevil").disabled === true &&
+            !pressed("elektra"), note().textContent);
+          hero1.value = "Iron Fist";
+          fire(hero1, "input");
+          log("and when it goes, the hand-set strike stays and unlocks",
+            pressed("daredevil") && struck("daredevil") && flag("daredevil").disabled === false);
+          log("the note is gone with the last identity behind it",
+            !shown(note()) && !pressed("elektra"), note().textContent);
+
+          w.dispatchEvent(new w.Event("pagehide"));
+          setTimeout(function () {
+            var all = JSON.parse(localStorage.getItem("mcclog:logs"));
+            var id = Object.keys(all)[0];
+            var st = all[id].state;
+            log("the grid row was stored on the player",
+              st.players[0].hero === "Iron Fist" &&
+              st.players[0].overpowering.s1 === true && st.players[0].overpowering.s2 === false,
+              JSON.stringify(st.players[0]));
+            log("the protégés were stored by key, only the hand-set ones",
+              st.proteges.daredevil === true && st.proteges.gorgon === true &&
+              st.proteges.elektra === false && st.proteges["lady-bullseye"] === false &&
+              st.proteges.archpriestess === false && st.proteges["white-tiger"] === false,
+              JSON.stringify(st.proteges));
+            log("and no identity stored a strike of its own accord",
+              Object.keys(st.proteges).filter(function (k) { return st.proteges[k]; }).length === 2,
+              JSON.stringify(st.proteges));
+            finish();
+          }, 500);
+        });
+      }
+
+      function caseSlExpert() {
+        var seeded = slLog();
+        seeded.state.expert = false;
+        /* Filled in, but not visible at standard level — exactly the state that
+           would lose data if hiding were clearing. */
+        seeded.state.players = [{ hero: "Daredevil", hp: 6, boon1: "Enhanced Reflexes" }];
+        seed({ sl1: seeded }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var card = function () { return d.querySelector(".player-card"); };
+          var toggle = function () {
+            return d.querySelector("[data-section=players] .panel-head .flag .sheet-check");
+          };
+
+          log("the switch is in the player panel head", !!toggle());
+          log("it starts unticked", toggle().checked === false);
+          log("standard hides the hit points", !card().querySelector(".num-input"));
+          log("the boon lines are not hidden with them",
+            card().querySelectorAll(".text-input").length === 3,
+            card().querySelectorAll(".text-input").length);
+          log("standard leaves the grid row and all six protégés",
+            d.querySelectorAll("[data-section=overpowering] .sheet-check").length === 2 &&
+            d.querySelectorAll("[data-section=proteges] .flag-toggle").length === 6);
+
+          toggle().checked = true;
+          fire(toggle(), "change");
+
+          log("expert reveals the hit points", !!card().querySelector(".num-input"));
+          log("and the value was still there",
+            card().querySelector(".num-input").value === "6",
+            card().querySelector(".num-input").value);
+          log("with Daredevil's printed starting hit points beside it",
+            /\/ 10/.test(card().querySelector(".num-hint").textContent),
+            card().querySelector(".num-hint").textContent);
+
+          toggle().checked = false;
+          fire(toggle(), "change");
+          log("switching back hides them again", !card().querySelector(".num-input"));
+
+          w.dispatchEvent(new w.Event("pagehide"));
+          setTimeout(function () {
+            var st = JSON.parse(localStorage.getItem("mcclog:logs")).sl1.state;
+            log("the sheet is back at standard", st.expert === false);
+            log("but the hidden hit points survived", st.players[0].hp === 6,
+              st.players[0].hp);
+            log("and the boon line was never at risk",
+              st.players[0].boon1 === "Enhanced Reflexes", st.players[0].boon1);
+            finish();
+          }, 500);
+        });
+      }
+
+      function caseSlPrint() {
+        var seeded = slLog();
+        seeded.state.players = [
+          { hero: "Daredevil", hp: 9, deck: "1213577", boon1: "Enhanced Reflexes", boon2: "Combat Training",
+            overpowering: { s1: true, s2: false } },
+          /* Only #1 filled: the number is the entry, so a blank #2 beside a
+             filled #1 has to stay readable as that on paper too. */
+          { hero: "Elektra", hp: 6, boon1: "Skilled Investigator",
+            overpowering: { s1: false, s2: true } },
+        ];
+        /* Only White Tiger is stored. Daredevil and Elektra are struck by the
+           two identities above, and the printout has to strike them all the
+           same: paper shows what the screen shows. */
+        seeded.state.proteges = { "white-tiger": true };
+        seed({ sl1: seeded }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          w.dispatchEvent(new w.Event("beforeprint"));
+          var pv = d.getElementById("print-view");
+          var text = pv.textContent;
+          log("print view built", pv.children.length > 0, pv.children.length);
+          log("print names the campaign", /Shadowland \(MC65\)/.test(text));
+          log("print carries both heroes",
+            /Daredevil/.test(text) && /Elektra/.test(text));
+          log("print says which level was played",
+            /\[x\] Expertenmodus/.test(text), text.slice(0, 120));
+          log("print carries the hit points",
+            /Lebenspunkte: 9/.test(text) && /Lebenspunkte: 6/.test(text));
+          log("print carries the boon lines by their number",
+            /Vorteil\/Upgrade #1: Enhanced Reflexes/.test(text) &&
+            /Vorteil\/Upgrade #2: Combat Training/.test(text), text);
+          log("and prints an empty one as empty",
+            /Vorteil\/Upgrade #2: —/.test(text), text);
+          /* One line per player, both columns on it, set or not: an unchecked
+             box is what scenario 2's setup reads as "no counter". */
+          log("print gives each player a grid line with both scenarios",
+            /S1: \[x\] Szenario 1 · \[ \] Szenario 2/.test(text) &&
+            /S2: \[ \] Szenario 1 · \[x\] Szenario 2/.test(text), text);
+          log("print ticks the removed protégés, the identities' ones included",
+            /\[x\] Daredevil/.test(text) && /\[x\] Elektra/.test(text) &&
+            /\[x\] White Tiger/.test(text));
+          log("and leaves the others unticked",
+            /\[ \] Archpriestess/.test(text) && /\[ \] Gorgon/.test(text));
+          var proLines = Array.prototype.filter.call(pv.querySelectorAll(".print-line"),
+            function (l) { return /^\[.\] (Archpriestess|Gorgon|Daredevil)$/.test(l.textContent); });
+          log("the protégé names keep their English tag on paper",
+            proLines.length === 3 && proLines.every(function (l) {
+              var n = l.querySelector("span");
+              return !!n && n.getAttribute("lang") === "en";
+            }), proLines.length);
+          var struckNames = Array.prototype.map.call(pv.querySelectorAll(".print-line .struck"),
+            function (n) { return n.textContent; }).join();
+          log("and the removed ones are struck on paper, the others not",
+            struckNames === "Daredevil,Elektra,White Tiger", struckNames);
+          log("print carries the one deck link there is",
+            (text.match(/Deck: marvelcdb\.com\/deck\/view\/1213577/g) || []).length === 1,
+            text);
+          finish();
+        });
+      }
+
       // ----------------------------------------------------------- MC01
       /* The leanest sheet in the app: four player blocks, four lines each, and
          nothing else at all. So these cases are mostly about the ABSENCE being
@@ -4806,11 +5165,37 @@
              mission still available, every minion still available. */
           log("a fresh sheet has nothing ticked",
             Array.prototype.every.call(
-              at('[data-section="missions"] .sheet-check, [data-section="overseers"] .sheet-check'),
-              function (b) { return b.checked === false; }));
+              at('[data-section="missions"] .sheet-check'),
+              function (b) { return b.checked === false; }) &&
+            Array.prototype.every.call(
+              at('[data-section="overseers"] .flag'),
+              function (b) { return b.getAttribute("aria-pressed") === "false"; }));
           log("and no name struck",
             at('[data-section="missions"] tbody tr.is-struck').length === 0 &&
-            at('[data-section="overseers"] .flag.is-struck').length === 0);
+            Array.prototype.every.call(at('[data-section="overseers"] .flag > span'),
+              function (n) { return w.getComputedStyle(n).textDecorationLine.indexOf("line-through") === -1; }));
+
+          /* The minions are their own names: toggle buttons with no box, the
+             state in aria-pressed, which is what the stylesheet strikes on.
+             MC65's shape. */
+          log("the minions carry no checkboxes",
+            at('[data-section="overseers"] input[type=checkbox]').length === 0);
+          log("each minion is a toggle button",
+            Array.prototype.every.call(flags, function (f) {
+              return f.tagName === "BUTTON" && f.type === "button" && f.hasAttribute("aria-pressed");
+            }));
+          log("grouped under the footer's heading",
+            app.querySelector('[data-section="overseers"] [role=group]').getAttribute("aria-labelledby") ===
+              app.querySelector('[data-section="overseers"] h2').id);
+          var minion = flags[0];
+          minion.click();
+          log("pressing a minion strikes its name, in place",
+            minion.getAttribute("aria-pressed") === "true" && minion.isConnected &&
+            w.getComputedStyle(minion.querySelector("span")).textDecorationLine.indexOf("line-through") !== -1);
+          minion.click();
+          log("and a second press takes the strike back",
+            minion.getAttribute("aria-pressed") === "false" &&
+            w.getComputedStyle(minion.querySelector("span")).textDecorationLine.indexOf("line-through") === -1);
 
           /* The rule itself, derived instead of written out: a name is tagged as
              English exactly when it is the SAME string in both languages. Read
@@ -4842,7 +5227,7 @@
              be looked up again. */
           var row0 = app.querySelectorAll('[data-section="missions"] tbody tr')[0];
           tick(row0.querySelectorAll(".sheet-check")[0]);
-          tick(app.querySelectorAll('[data-section="overseers"] .sheet-check')[2]);
+          app.querySelectorAll('[data-section="overseers"] .flag')[2].click();
 
           w.dispatchEvent(new w.Event("pagehide"));
           setTimeout(function () {
@@ -5095,9 +5480,7 @@
             Array.prototype.filter.call(ovLines, function (l) {
               return !!l.querySelector(".struck");
             }).length ===
-            Array.prototype.filter.call(
-              app.querySelectorAll('[data-section="overseers"] .sheet-check'),
-              function (b) { return b.checked; }).length,
+            app.querySelectorAll('[data-section="overseers"] .flag[aria-pressed="true"]').length,
             ovLines.length);
 
           /* Never printed: that a box is closed, and the wording of any lock. */
@@ -6597,6 +6980,7 @@
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
+        sl: caseSl, slexpert: caseSlExpert, slprint: caseSlPrint,
         sharebtn: caseShareButton };
       (cases[CASE] || caseBasic)();
     </script>
