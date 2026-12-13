@@ -10,7 +10,7 @@
    BROWSER_LANG to run under a different locale. */
 "use strict";
 
-const { execFileSync, spawn } = require("child_process");
+const { execFileSync, spawn, spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -45,6 +45,7 @@ const CASES = {
   aos: 32, aosevidence: 21, aosexpert: 13, aosprint: 13,
   csc: 12, cscexpert: 10, cscprint: 9,
   sl: 45, slexpert: 12, slprint: 13,
+  pwa: 14, offline: 4,
 };
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);
 const PORT = Number(process.env.PORT || 8139);
@@ -85,6 +86,9 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
 };
 
 /* The app must be served over http: it uses localStorage and a same-origin
@@ -92,6 +96,16 @@ const MIME = {
 function serve() {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
+      /* A request that is answered late on purpose, in real time. Headless
+         Chrome's virtual clock stands still while a fetch is pending and races
+         to the end of its budget the moment none is — which it does while a
+         service worker registers and installs, because none of that is a
+         fetch the page is waiting on. test/pwa-wait.html keeps one of these in
+         flight until the worker is active, and that is the whole trick. */
+      if (req.url.indexOf("/__hold") === 0) {
+        setTimeout(() => res.writeHead(200, { "cache-control": "no-store" }).end("ok"), 1500);
+        return;
+      }
       const rel = decodeURIComponent(req.url.split("?")[0].split("#")[0]).replace(/^\/+/, "");
       const file = path.join(root, rel || "index.html");
       if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -105,19 +119,34 @@ function serve() {
   });
 }
 
-function dumpDom(browser, url, profile) {
+/* `limitMs` is a REAL-time limit, for the one case that can hang instead of
+   failing: a page that cannot load is shown as Chrome's error page, which
+   retries on its own, and a fetch that is always pending stops the virtual
+   clock for good. Killed, the browser has dumped nothing, and the case reports
+   that as the failure it is. The whole process tree goes, so no renderer is
+   left holding the profile. */
+function dumpDom(browser, url, profile, extra, limitMs) {
   return new Promise((resolve, reject) => {
     const args = [
       "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run",
       "--disable-dev-shm-usage", "--user-data-dir=" + profile,
       "--lang=" + LANG, "--accept-lang=" + LANG,
-      "--virtual-time-budget=25000", "--dump-dom", url,
-    ];
+    ].concat(extra || [], ["--virtual-time-budget=25000", "--dump-dom", url]);
     const child = spawn(browser, args, { stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     child.stdout.on("data", (d) => { out += d; });
+    let timer = null;
+    if (limitMs) {
+      timer = setTimeout(() => {
+        if (process.platform === "win32") {
+          spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+        } else {
+          child.kill("SIGKILL");
+        }
+      }, limitMs);
+    }
     child.on("error", reject);
-    child.on("close", () => resolve(out));
+    child.on("close", () => { clearTimeout(timer); resolve(out); });
   });
 }
 
@@ -125,6 +154,67 @@ function decodeEntities(s) {
   return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 }
+
+/* The one case that is not in selftest.html, because it needs what that page
+   cannot do: take the server away. Every other case drives the app inside an
+   iframe, where pwa.js deliberately registers no service worker; this one loads
+   index.html TOP-LEVEL, twice, with the same browser profile — once online, so
+   the worker installs and copies the shell, and once with the server stopped.
+
+   What the second load has to show is not "a page" but the APP: the campaign
+   dialog's choices are written by core.js out of the registered campaigns, so
+   finding one per campaign script proves that the page, core.js and every
+   campaign module came out of the cache, not merely index.html.
+
+   Between the two, test/pwa-wait.html opens the app top-level in a window of
+   its own and waits until the worker pwa.js registers there is active, shell
+   copied. It registers nothing itself: if pwa.js registered no worker, the
+   case has to say so rather than have the helper paper over it. The plain
+   first load before it only checks the online app; on its own it would not
+   get the worker installed, because the virtual clock ends the run first (see
+   /__hold in serve()). */
+async function offlineCase(browser, tmp) {
+  const lines = [];
+  const say = (ok, name, extra) =>
+    lines.push((ok ? "PASS " : "FAIL ") + name + (extra == null ? "" : "  -> " + extra));
+  const profile = path.join(tmp, "p_offline");
+  const base = "http://127.0.0.1:" + PORT + "/";
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const campaigns = (html.match(/<script src="campaigns\/[^"]+"/g) || []).length;
+  const choices = (dom) =>
+    (dom.match(/<input[^>]*type="radio"[^>]*>/g) || []).length;
+
+  const LIMIT = 90000;
+  const first = await dumpDom(browser, base + "index.html", profile, [], LIMIT);
+  say(choices(first) >= campaigns, "online, the app offers every campaign",
+    choices(first) + " of " + campaigns);
+  /* Popups allowed: the helper opens the app in a window of its own, so that
+     pwa.js runs top-level and registers the worker the way it would for a
+     real visitor. */
+  const waited = await dumpDom(browser, base + "test/pwa-wait.html", profile,
+    ["--disable-popup-blocking"], LIMIT);
+  say(/data-worker="ready"/.test(waited), "the worker pwa.js registered is active",
+    (/data-worker="([^"]*)"/.exec(waited) || [])[1]);
+
+  /* Stop the server, connections and all, so the second load meets a closed
+     port rather than a socket kept alive from the first. */
+  await new Promise((resolve) => {
+    serverRef.close(resolve);
+    if (serverRef.closeAllConnections) serverRef.closeAllConnections();
+  });
+  const offline = await dumpDom(browser, base + "index.html", profile, [], LIMIT);
+  serverRef = await serve();
+  say(choices(offline) >= campaigns,
+    "offline, the same app starts from the worker's copy",
+    choices(offline) + " of " + campaigns);
+  say(/<html[^>]*lang="de"/.test(offline) || /<html[^>]*lang="en"/.test(offline),
+    "and core.js set its language, so it ran");
+  lines.push("TOTAL " + lines.length + " FAILURES " +
+    lines.filter((l) => l.indexOf("FAIL") === 0).length);
+  return lines.join("\n");
+}
+
+let serverRef = null;
 
 (async function main() {
   const browser = findBrowser();
@@ -134,14 +224,19 @@ function decodeEntities(s) {
     process.exit(2);
   }
   console.log("browser: " + browser + "   locale: " + LANG);
-  const server = await serve();
+  serverRef = await serve();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcclog-test-"));
   let failures = 0, total = 0;
 
   for (const name of cases) {
-    const url = "http://127.0.0.1:" + PORT + "/test/selftest.html?case=" + name;
-    const dom = await dumpDom(browser, url, path.join(tmp, "p_" + name));
-    const m = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/);
+    let m;
+    if (name === "offline") {
+      m = [null, await offlineCase(browser, tmp)];
+    } else {
+      const url = "http://127.0.0.1:" + PORT + "/test/selftest.html?case=" + name;
+      const dom = await dumpDom(browser, url, path.join(tmp, "p_" + name));
+      m = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/);
+    }
     console.log("\n=== " + name + " ===");
     if (!m) {
       failures++;
@@ -186,7 +281,7 @@ function decodeEntities(s) {
     }
   }
 
-  server.close();
+  serverRef.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log("\n" + total + " assertions, " + failures + " failure(s).");
   process.exit(failures === 0 ? 0 : 1);

@@ -3487,6 +3487,19 @@ body[class*="dnd-"] .entry-list { min-height: 2.2rem; outline: 1px dashed var(--
 /* The emoji carry no meaning of their own — the link text does — so they must
    not inherit the bold weight or drift with the font size. */
 .chip-icon { font-weight: 400; font-size: 0.9em; line-height: 1; }
+/* The install chip is a <button>, not a link -- it opens the browser's install
+   dialog rather than going anywhere -- so it has to shed the button face the UA
+   gives it to look like its neighbours. */
+button.chip-link {
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+/* display: inline-flex above outranks the UA's [hidden] rule, and the install
+   chip starts hidden: without this it would stand in every footer as a button
+   that does nothing, on every browser that cannot install. */
+.chip-link[hidden] { display: none; }
 
 /* The thank-you is the one invitation on the page, so it may use the accent. */
 .chip-thanks {

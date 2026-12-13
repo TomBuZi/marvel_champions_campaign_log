@@ -386,6 +386,43 @@ nichts übrig ist.
 
 ---
 
+## Die installierbare App — `pwa.js`, `sw.js`, Manifest
+
+Die Seite lässt sich als App installieren und startet dann auch ohne Netz. Daran
+hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ darf:
+
+* **Network-first, ohne Ausnahme.** Der Worker fragt immer zuerst den Server und
+  liest seinen Cache nur, wenn der nicht antwortet. Deshalb gibt es **keine
+  Versionsnummer** im Worker, die beim Veröffentlichen hochzuzählen wäre. Ein
+  Cache-first-Worker braucht eine, irgendwann vergisst sie jemand, und dann ist
+  die App halb alt und halb neu — auf einem Gerät mehr in einem Projekt, in dem
+  zwei Geräte auf zwei Versionen schon der Normalfall sind.
+* **Die Vorab-Liste wird abgeleitet, nicht geführt.** `shellAssets()` in `sw.js`
+  liest beim Installieren `index.html` und `styles.css`. Ein neues
+  Kampagnenmodul braucht dort also keinen Eintrag; `lint.js` führt dieselbe
+  Ableitung gegen die echten Dateien aus und verlangt jedes Skript, das
+  Stylesheet, das Manifest und die Schriften darin.
+* **Nur Anfragen mit `destination`.** Ein `fetch()` aus dem Code hat keine und
+  geht deshalb nie über den Cache — das ist die Regel, die ein späteres
+  Server-Backend vor veralteten Antworten schützt, ohne einen Pfad zu nennen.
+* **Kein Worker aus einem iframe, keiner über `file://`.** Das hält die
+  Selbsttests frei von einem Cache zwischen Fall und Datei. Den Worker selbst
+  prüft der Fall `offline` in `test/run-browser.js`: App top-level laden, auf den
+  aktiven Worker warten (`test/pwa-wait.html`), Server abschalten, App noch
+  einmal laden. Zwei Fallen haben dabei Zeit gekostet: Headless-Chromes
+  virtuelle Uhr **springt ans Ende**, solange keine Seitenanfrage offen ist — und
+  eine Worker-Registrierung ist keine; deshalb hält `pwa-wait.html` mit
+  `/__hold` eine absichtlich langsame Anfrage offen. Und eine Seite, die nicht
+  laden kann, **hängt** statt zu scheitern (Chromes Fehlerseite lädt sich selbst
+  neu und hält die Uhr an); deshalb läuft dieser Fall unter einem echten
+  Zeitlimit.
+* **Eine installierte App gehört zu ihrer Origin.** Zieht die Seite um, wird die
+  App an der neuen Adresse neu installiert. Wer einen Umzug plant, plant das mit.
+* Das Symbol ist `icons/icon.svg`; die PNGs erzeugt `python
+  tools/render-icons.py`. Nie eine PNG von Hand ändern — und in den Kommentaren
+  des SVG keinen doppelten Bindestrich, XML verbietet ihn dort, und ein
+  Favicon wird als XML gelesen.
+
 ## Fallstricke, die schon Zeit gekostet haben
 
 * **Übersetzungen brechen Tests.** Sobald deutsche Kartennamen eingetragen sind,

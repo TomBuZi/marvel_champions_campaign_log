@@ -120,6 +120,8 @@ window.I18N = {
     helpPrintP: "„Drucken“ erzeugt eine reine Textfassung des aktiven Bogens in Schwarzweiß. Gedruckt wird nicht die Bildschirmansicht, damit nichts abgeschnitten wird.",
     helpLangThemeH: "Sprache und Design",
     helpLangThemeP: "Sprache und hell/dunkel stehen im Menü unter „Ansicht“ und bleiben für diesen Browser gespeichert. Ohne eigene Wahl folgt die Sprache dem Browser und das Design der Systemeinstellung. Ein Link kann die Sprache mitbringen: „/de/“ oder „/en/“ am Ende der Adresse — oder „?lang=de“ bzw. „?lang=en“ — stellt sie beim Aufrufen ein und merkt sie sich.",
+    helpInstallH: "Als App installieren",
+    helpInstallP: "Die Seite lässt sich wie eine App installieren: mit eigenem Symbol auf dem Startbildschirm, in einem eigenen Fenster ohne Adressleiste, und sie startet auch ohne Netz — dann mit der zuletzt geladenen Fassung. Bietet der Browser das an, steht unten auf der Seite „Als App installieren“; in Chrome für Android geht es auch über das Menü ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“, in Safari auf dem iPhone über Teilen → „Zum Home-Bildschirm“. Die Bögen bleiben dieselben: App und Browser teilen sich auf diesem Gerät den Speicher dieser Adresse. Installiert wird immer die Adresse, unter der die Seite gerade läuft.",
     helpLegalH: "Rechtliches",
     helpLegalP: "Inoffizielles Fan-Projekt. Wiedergegeben werden nur Namen und die Feldbezeichnungen des Bogens — keine Logos, Illustrationen oder Kartentexte.",
 
@@ -127,6 +129,8 @@ window.I18N = {
     contactTitle: "Fehler melden oder einen Änderungswunsch schicken",
     thanks: "Danke sagen",
     thanksTitle: "Auf Ko-fi einen Kaffee spendieren (öffnet in einem neuen Tab)",
+    installApp: "Als App installieren",
+    installTitle: "Auf diesem Gerät als App installieren — startet ohne Adressleiste und auch ohne Netz",
 
     disclaimer: "Dies ist ein inoffizielles, nicht kommerzielles Fan-Projekt. „Marvel Champions: Das Kartenspiel“ sowie alle zugehörigen Szenario-, Karten- und Produktnamen sind urheberrechtlich geschützt durch Fantasy Flight Games / Asmodee; alle Marvel-Charaktere, -Namen und -Logos sind Marken und © MARVEL. Diese Website wird von Fantasy Flight Games, Asmodee und Marvel weder produziert noch unterstützt oder befürwortet und steht in keiner Verbindung zu ihnen. Es werden keine offiziellen Logos, Artworks oder Kartentexte verwendet — die Optik ist lediglich mit eigenen Farben und Schriften nachempfunden.",
   },
@@ -234,6 +238,8 @@ window.I18N = {
     helpPrintP: "“Print” builds a plain black-and-white text version of the active log. The screen view is not printed, so nothing gets clipped.",
     helpLangThemeH: "Language and theme",
     helpLangThemeP: "Language and light/dark live in the menu under “View” and are remembered for this browser. Without an explicit choice the language follows the browser and the theme follows the system setting. A link can carry the language along: “/de/” or “/en/” at the end of the address — or “?lang=de” / “?lang=en” — sets it on arrival and is remembered.",
+    helpInstallH: "Installing as an app",
+    helpInstallP: "The page can be installed like an app: with its own icon on the home screen, in a window of its own without an address bar, and it starts without a network too — with the version last loaded. Where the browser offers it, “Install as app” appears at the bottom of the page; in Chrome on Android it is also in the ⋮ menu under “Install app” or “Add to home screen”, in Safari on the iPhone under Share → “Add to Home Screen”. The logs stay the same: on this device the app and the browser share the storage of this address. What gets installed is always the address the page is running at.",
     helpLegalH: "Legal",
     helpLegalP: "Unofficial fan project. Only names and the field labels of the sheet are reproduced — no logos, artwork or card text.",
 
@@ -241,6 +247,8 @@ window.I18N = {
     contactTitle: "Report a bug or send a change request",
     thanks: "Say thanks",
     thanksTitle: "Buy a coffee on Ko-fi (opens in a new tab)",
+    installApp: "Install as app",
+    installTitle: "Install on this device as an app — starts without an address bar, and without a network too",
 
     disclaimer: "This is an unofficial, non-commercial fan project. “Marvel Champions: The Card Game” and all associated scenario, card and product names are copyrighted by Fantasy Flight Games / Asmodee; all Marvel characters, names and logos are trademarks of and © MARVEL. This website is not produced, endorsed or supported by, nor affiliated with, Fantasy Flight Games, Asmodee or Marvel. No official logos, artwork or card text are used — the look is evoked with our own colours and typography only.",
   },
