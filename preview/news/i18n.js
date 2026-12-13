@@ -138,6 +138,8 @@ window.I18N = {
     // Das Fenster „Was ist neu“; die Einträge selbst stehen in news.js.
     newsTitle: "Neu im Logbuch",
     newsClose: "Alles klar",
+    // Die Nummer selbst kommt aus version.js.
+    versionLabel: "Version %s",
 
     disclaimer: "Dies ist ein inoffizielles, nicht kommerzielles Fan-Projekt. „Marvel Champions: Das Kartenspiel“ sowie alle zugehörigen Szenario-, Karten- und Produktnamen sind urheberrechtlich geschützt durch Fantasy Flight Games / Asmodee; alle Marvel-Charaktere, -Namen und -Logos sind Marken und © MARVEL. Diese Website wird von Fantasy Flight Games, Asmodee und Marvel weder produziert noch unterstützt oder befürwortet und steht in keiner Verbindung zu ihnen. Es werden keine offiziellen Logos, Artworks oder Kartentexte verwendet — die Optik ist lediglich mit eigenen Farben und Schriften nachempfunden.",
   },
@@ -263,6 +265,8 @@ window.I18N = {
     // The "what's new" dialog; the entries themselves live in news.js.
     newsTitle: "New in the log",
     newsClose: "Got it",
+    // The number itself comes from version.js.
+    versionLabel: "Version %s",
 
     disclaimer: "This is an unofficial, non-commercial fan project. “Marvel Champions: The Card Game” and all associated scenario, card and product names are copyrighted by Fantasy Flight Games / Asmodee; all Marvel characters, names and logos are trademarks of and © MARVEL. This website is not produced, endorsed or supported by, nor affiliated with, Fantasy Flight Games, Asmodee or Marvel. No official logos, artwork or card text are used — the look is evoked with our own colours and typography only.",
   },

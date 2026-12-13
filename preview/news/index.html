@@ -231,6 +231,8 @@
           <h3 data-i18n="helpLegalH"></h3>
           <p data-i18n="helpLegalP"></p>
         </section>
+        <!-- Last, where a colophon goes; written by core.js like the footer's. -->
+        <p class="help-version" id="help-version"></p>
       </div>
     </dialog>
 
@@ -251,7 +253,9 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <footer class="footer">
-      <div><span data-i18n="savedNotice">Automatisch gespeichert</span></div>
+      <!-- The version is written by core.js from version.js: here is where
+           somebody reporting a bug looks for it. -->
+      <div><span data-i18n="savedNotice">Automatisch gespeichert</span> · <span id="app-version"></span></div>
       <p class="footer-links">
         <span data-i18n="contactLead">Fehler gefunden oder ein Wunsch?</span>
         <a class="chip-link" href="mailto:Tom@marvelchampionspodcast.de" data-i18n-title="contactTitle">
@@ -276,6 +280,7 @@
       <p class="disclaimer" data-i18n="disclaimer"></p>
     </footer>
 
+    <script src="version.js"></script>
     <script src="i18n.js"></script>
     <script src="news.js"></script>
     <script src="widgets.js"></script>
