@@ -89,6 +89,9 @@ window.I18N = {
     deckCopyManual: "Deck-ID zum Kopieren:",
     deckPrint: "Deck",
     deckLocksIdentity: "Der Held kommt aus dem verknüpften Deck. Zum Ändern erst die Verknüpfung mit dem × entfernen.",
+    /* Die Vorschlagsliste am Identitätsfeld: ihr Pfeil und ihr Name für Vorlesewerkzeuge. */
+    heroList: "Helden",
+    heroListShow: "Alle Helden zeigen",
     deckLookupFailed: "Deck %s konnte nicht abgerufen werden — vielleicht ist es privat, vielleicht fehlt gerade das Netz. Der Link steht trotzdem im Bogen.",
 
     printedOn: "Gedruckt am",
@@ -105,7 +108,7 @@ window.I18N = {
     helpSheetH: "Der Bogen",
     helpSheetP: "Die Abschnitte entsprechen Feld für Feld dem gedruckten Bogen der Kampagne. Zahlenfelder dürfen leer bleiben; leer heißt „noch nichts eingetragen“, nicht „null“. Wo der Bogen keine gedruckte Liste vorgibt, ist das Feld Freitext — was dort hineingehört, kommt aus dem eigenen Deck oder der eigenen Sammlung. Manche Felder hängen voneinander ab und öffnen erst, wenn ein anderes gesetzt ist; eine solche Sperre schließt aber nie ein bereits gesetztes Häkchen. So bleibt ein Bogen, der sich widerspricht — aus einem Import oder einem alten Link —, immer korrigierbar, und der Bogen benennt den Widerspruch, statt ihn zu verstecken.",
     helpPlayersH: "Spieler",
-    helpPlayersP: "„+ Spieler“ legt eine weitere Karte an, das × oben rechts entfernt eine wieder. Mehr als vier kennt das Spiel nicht, und der letzte Spieler bleibt stehen — sonst stünde niemand mehr auf dem Bogen. Ins Identitätsfeld darf ein Held aus der Vorschlagsliste, ein beliebiger Freitext oder ein Deck von MarvelCDB — die Liste ist ein Angebot, keine Auswahl. Passt der Name auf einen bekannten Helden, steht neben den Lebenspunkten sein aufgedruckter Startwert als Erinnerung.",
+    helpPlayersP: "„+ Spieler“ legt eine weitere Karte an, das × oben rechts entfernt eine wieder. Mehr als vier kennt das Spiel nicht, und der letzte Spieler bleibt stehen — sonst stünde niemand mehr auf dem Bogen. Ins Identitätsfeld darf ein Held aus der Vorschlagsliste, ein beliebiger Freitext oder ein Deck von MarvelCDB — die Liste ist ein Angebot, keine Auswahl. Der Pfeil am Feld zeigt immer alle Helden, erst Getipptes grenzt sie ein; wer ins Feld wechselt, findet den Namen markiert und überschreibt ihn mit dem ersten Buchstaben. Passt der Name auf einen bekannten Helden, steht neben den Lebenspunkten sein aufgedruckter Startwert als Erinnerung.",
     helpExpertH: "Expertenmodus",
     helpExpertP: "Der Haken oben im Spielerbereich stellt den Bogen auf die Expertenstufe der Kampagne um: es erscheinen die Felder, die nur dort gebraucht werden — bei den meisten Kampagnen die verbleibenden Lebenspunkte, die von einem Szenario ins nächste mitgehen. Ausblenden ist nicht Löschen: wer zurückschaltet, verliert nichts. Der Wert bleibt im Bogen, im Export und im geteilten Link und steht beim nächsten Einschalten wieder da.",
     helpDeckH: "Deck verknüpfen",
@@ -207,6 +210,9 @@ window.I18N = {
     deckCopyManual: "Deck ID to copy:",
     deckPrint: "Deck",
     deckLocksIdentity: "The hero comes from the linked deck. Remove the link with the × to change it.",
+    /* The suggestion list on the identity field: its arrow, and its name for screen readers. */
+    heroList: "Heroes",
+    heroListShow: "Show all heroes",
     deckLookupFailed: "Deck %s could not be fetched — it may be private, or the network may be away. The link is on the sheet regardless.",
 
     printedOn: "Printed on",
@@ -223,7 +229,7 @@ window.I18N = {
     helpSheetH: "The sheet",
     helpSheetP: "The sections match the printed campaign log field for field. Number fields may stay empty; empty means “nothing recorded yet”, not zero. Where the sheet prints no list to choose from, the field is free text — what belongs there comes out of your own deck or your own collection. Some fields depend on others and open only once something else is set; such a lock never closes a box that is already ticked, though. A sheet that contradicts itself — out of an import, or an old link — therefore stays correctable, and the sheet names the contradiction rather than hiding it.",
     helpPlayersH: "Players",
-    helpPlayersP: "“+ Player” adds another card, the × in its top corner takes one away. The game does not go beyond four, and the last player stays — a sheet with nobody on it is not a sheet. The identity field takes a hero from the suggestion list, any free text, or a MarvelCDB deck — the list is an offer, not a menu. When the name matches a hero we know, that hero’s printed starting value sits beside the hit points as a reminder.",
+    helpPlayersP: "“+ Player” adds another card, the × in its top corner takes one away. The game does not go beyond four, and the last player stays — a sheet with nobody on it is not a sheet. The identity field takes a hero from the suggestion list, any free text, or a MarvelCDB deck — the list is an offer, not a menu. The arrow on the field always shows every hero, and only what you type narrows it down; entering the field selects the name, so the first letter typed replaces it. When the name matches a hero we know, that hero’s printed starting value sits beside the hit points as a reminder.",
     helpExpertH: "Expert mode",
     helpExpertP: "The tick at the top of the player area switches the sheet to the campaign’s expert difficulty: the fields only needed there appear — for most campaigns the remaining hit points that carry from one scenario into the next. Hiding is not deleting: switching back loses nothing. The value stays in the sheet, in an export and in a shared link, and is there again the next time expert mode goes on.",
     helpDeckH: "Linking a deck",

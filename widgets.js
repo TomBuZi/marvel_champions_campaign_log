@@ -103,16 +103,14 @@
   }
 
   // ---- Text field ---------------------------------------------------------
-  /* cfg: { value, label, placeholder?, maxLength?, listId?, onChange(next) }
-     `listId` attaches a <datalist> for suggestions while still accepting free
-     text — the paper sheet is a fill-in field, and a hero missing from our
-     roster must not become unenterable. */
+  /* cfg: { value, label, placeholder?, maxLength?, onChange(next) }
+     No suggestion list here: the one field that has one is the identity, and
+     identityField() below brings its own. */
   function textField(cfg) {
     var input = el("input", "text-input", {
       type: "text", "aria-label": cfg.label, title: cfg.label,
       placeholder: cfg.placeholder || null,
       maxlength: cfg.maxLength == null ? null : String(cfg.maxLength),
-      list: cfg.listId || null,
       autocomplete: "off", spellcheck: "false",
     });
     input.value = cfg.value == null ? "" : String(cfg.value);
@@ -124,13 +122,237 @@
     return input;
   }
 
-  /* A <datalist> of suggestions, to be appended once and referenced by id. */
+  /* A <datalist> of suggestions, to be appended once and referenced by id.
+     No input points at it with `list` any more — suggestionList() reads it
+     and draws the popup itself — but it stays the place the names live, so
+     every module keeps building its roster the one way it always has. */
   function dataList(id, values) {
     var dl = el("datalist", null, { id: id });
     values.forEach(function (v) {
       dl.appendChild(el("option", null, { value: v }));
     });
     return dl;
+  }
+
+  // ---- Suggestion list ----------------------------------------------------
+  /* The browser's own <datalist> popup, replaced. Its arrow filters by
+     whatever the field holds, and no page can switch that off: with
+     "Daredevil" on the sheet the arrow offered Daredevil and nothing else, so
+     picking another hero meant deleting the name first. Here the arrow always
+     offers the whole roster, and only what is TYPED filters it — the name
+     already in the field is a value, not a search. ArrowDown and Alt+ArrowDown
+     open the whole roster too; they are the arrow's keyboard twins.
+
+     Entering the field selects the name in it, so the first key replaces it:
+     in a field that holds one name, the usual next step is another name. Only
+     on the way in — a click inside a field that already has the focus places
+     the caret as it always did, or nobody could fix a typo.
+
+     The native popup came with its semantics, so this one brings its own: the
+     ARIA combobox pattern (role=combobox on the input, a listbox, the
+     highlighted row as aria-activedescendant). The arrow button is out of the
+     tab order, as in the APG example, because the keys above already do what
+     it does from inside the field.
+
+     Pointer presses inside the popup and on the arrow are kept from moving the
+     focus. A blur would settle the field mid-pick, and on a phone a tap on the
+     arrow would otherwise focus the input and slide the keyboard over the very
+     list it just opened.
+
+     Matching ignores case and accents, and the order is the roster's own: a
+     list that reshuffles as you type is harder to scan than one that thins.
+
+     cfg: { listId, label, toggleLabel, onPick(name) }
+     Returns { node, setLocked(bool) }; node wraps the input, which must not
+     have a parent yet. */
+  var suggestSeq = 0;
+
+  function foldName(s) {
+    s = String(s).trim().toLowerCase();
+    return s.normalize ? s.normalize("NFD").replace(/[̀-ͯ]/g, "") : s;
+  }
+
+  function suggestionList(input, cfg) {
+    var doc = input.ownerDocument;
+    var id = "suggest-" + (++suggestSeq);
+    var node = el("div", "combo");
+    var toggle = el("button", "combo-toggle", {
+      type: "button", tabindex: "-1", "aria-label": cfg.toggleLabel,
+      title: cfg.toggleLabel, "aria-controls": id, "aria-expanded": "false",
+    });
+    var list = el("ul", "combo-list", { id: id, role: "listbox", "aria-label": cfg.label });
+    list.hidden = true;
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", id);
+    input.setAttribute("aria-expanded", "false");
+    node.appendChild(input);
+    node.appendChild(toggle);
+    node.appendChild(list);
+
+    var locked = false;
+    var names = [];
+    var active = -1;
+
+    /* Read when the list opens, not when the field is built: the module
+       appends its <datalist> to the same grid as the cards, and the order of
+       those two steps is the module's business. */
+    function roster() {
+      var dl = doc.getElementById(cfg.listId);
+      return dl ? Array.prototype.map.call(dl.options, function (o) { return o.value; }) : [];
+    }
+
+    function isOpen() { return !list.hidden; }
+
+    /* `typed` null means "everything", which is what the arrow asks for. */
+    function open(typed) {
+      if (locked) return;
+      var needle = typed == null ? "" : foldName(typed);
+      names = roster().filter(function (n) {
+        return !needle || foldName(n).indexOf(needle) !== -1;
+      });
+      /* Nothing matches: no popup at all, rather than an empty box. The field
+         takes free text, so a name the roster lacks is not an error. */
+      if (!names.length) { close(); return; }
+      var current = foldName(input.value);
+      var start = -1;
+      list.innerHTML = "";
+      names.forEach(function (name, i) {
+        var row = el("li", "combo-option", { id: id + "-" + i, role: "option", "aria-selected": "false" });
+        row.textContent = name;
+        /* The hero on the sheet is marked in the full roster and the
+           highlight starts on it, so ArrowDown goes on from where the sheet
+           stands instead of from the top of seventy names. */
+        if (current && foldName(name) === current) {
+          row.classList.add("is-current");
+          if (typed == null) start = i;
+        }
+        /* preventDefault: every module wraps the field in a <label>, and a
+           click on plain content inside a label is forwarded to its input —
+           which would focus it and, on a phone, raise the keyboard over
+           the sheet after the pick is already made. */
+        row.addEventListener("click", function (ev) { ev.preventDefault(); pick(name); });
+        list.appendChild(row);
+      });
+      list.hidden = false;
+      node.classList.add("is-open");
+      input.setAttribute("aria-expanded", "true");
+      toggle.setAttribute("aria-expanded", "true");
+      /* Upwards when the room below is short and there is more above — on a
+         phone the keyboard takes the lower half, and visualViewport is the
+         part of the page that is still visible. */
+      var vv = global.visualViewport;
+      var bottom = vv ? vv.offsetTop + vv.height : global.innerHeight;
+      var box = input.getBoundingClientRect();
+      node.classList.toggle("opens-up", bottom - box.bottom < 200 && box.top > bottom - box.bottom);
+      setActive(start);
+      if (start >= 0) {
+        var row = list.children[start];
+        list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+      }
+      doc.addEventListener("mousedown", onOutside, true);
+    }
+
+    function close() {
+      if (!isOpen()) return;
+      list.hidden = true;
+      list.innerHTML = "";
+      names = [];
+      active = -1;
+      node.classList.remove("is-open");
+      input.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      doc.removeEventListener("mousedown", onOutside, true);
+    }
+
+    function onOutside(ev) {
+      if (!node.contains(ev.target)) close();
+    }
+
+    function setActive(i) {
+      var prev = list.children[active];
+      if (prev) { prev.classList.remove("is-active"); prev.setAttribute("aria-selected", "false"); }
+      active = i;
+      var row = list.children[i];
+      if (!row) { input.removeAttribute("aria-activedescendant"); return; }
+      row.classList.add("is-active");
+      row.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", row.id);
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+      else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+        list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+      }
+    }
+
+    function pick(name) {
+      close();
+      cfg.onPick(name);
+    }
+
+    toggle.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+    toggle.addEventListener("click", function () {
+      if (isOpen()) close(); else open(null);
+    });
+    list.addEventListener("mousedown", function (ev) { ev.preventDefault(); });
+
+    input.addEventListener("input", function () {
+      if (locked) return;
+      open(input.value);
+    });
+    input.addEventListener("blur", close);
+
+    /* Registered before the field's own key handlers, so that Enter on a
+       highlighted row is a pick and not also the field's "settle now". */
+    input.addEventListener("keydown", function (ev) {
+      if (locked) return;
+      var key = ev.key;
+      if (key === "ArrowDown" || key === "Down") {
+        ev.preventDefault();
+        if (!isOpen()) { open(null); return; }
+        if (!ev.altKey) setActive(Math.min(active + 1, names.length - 1));
+      } else if (key === "ArrowUp" || key === "Up") {
+        if (!isOpen()) return;
+        ev.preventDefault();
+        if (ev.altKey) close(); else setActive(Math.max(active - 1, 0));
+      } else if (key === "Enter") {
+        if (isOpen() && active >= 0) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          pick(names[active]);
+        } else {
+          close();
+        }
+      } else if (key === "Escape" || key === "Esc") {
+        /* Only when there is a popup to close: otherwise Escape belongs to
+           whatever is around the field, a dialog for instance. */
+        if (isOpen()) { ev.preventDefault(); ev.stopPropagation(); close(); }
+      } else if (key === "Tab") {
+        close();
+      }
+    });
+
+    var enteringByPointer = false;
+    input.addEventListener("mousedown", function () {
+      enteringByPointer = doc.activeElement !== input;
+    });
+    input.addEventListener("focus", function () { input.select(); });
+    /* The click that focused the field would put the caret where it landed
+       on mouseup and undo the selection; only that first one is held back. */
+    input.addEventListener("mouseup", function (ev) {
+      if (!enteringByPointer) return;
+      enteringByPointer = false;
+      ev.preventDefault();
+    });
+
+    return {
+      node: node,
+      setLocked: function (next) {
+        locked = !!next;
+        toggle.hidden = locked;
+        if (locked) close();
+      },
+    };
   }
 
   // ---- Identity field -----------------------------------------------------
@@ -176,13 +398,22 @@
       autocomplete: "off", spellcheck: "false",
     });
     input.value = hero;
-    wrap.appendChild(input);
+    /* Built before any key handler of this field is registered: the list's
+       Enter has to run first. A pick goes through settle(), the same door a
+       typed name goes through, so a picked hero is committed the same way. */
+    var combo = cfg.listId ? suggestionList(input, {
+      listId: cfg.listId,
+      label: t("heroList"),
+      toggleLabel: t("heroListShow"),
+      onPick: function (name) { input.value = name; settle(); },
+    }) : null;
+    wrap.appendChild(combo ? combo.node : input);
 
     /* While a deck is linked the hero comes FROM that deck, so the field stops
-       taking input and the suggestion list is detached — a name typed over the
-       top would quietly disagree with the link right under it, and the sheet
-       would assert two different heroes at once. The × is the way back: clear
-       the link and the field is free again.
+       taking input and the suggestion list goes away, arrow and all — a name
+       typed over the top would quietly disagree with the link right under it,
+       and the sheet would assert two different heroes at once. The × is the
+       way back: clear the link and the field is free again.
 
        Read-only rather than disabled on purpose: the value stays selectable,
        copyable and in the accessibility tree, and a locked identity is still
@@ -191,11 +422,9 @@
       var locked = !!deck;
       input.readOnly = locked;
       input.classList.toggle("is-locked", locked);
-      /* Detached, not merely ignored: a read-only input still pops its list in
-         some browsers, and an offer that cannot be accepted is worse than no
-         offer. */
-      if (locked || !cfg.listId) input.removeAttribute("list");
-      else input.setAttribute("list", cfg.listId);
+      /* The arrow goes, not merely the popup: an offer that cannot be
+         accepted is worse than no offer. */
+      if (combo) combo.setLocked(locked);
     }
 
     /* Saying why, at the moment someone finds out. The reason cannot live in

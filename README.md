@@ -523,6 +523,18 @@ die verbleibenden Karten neu durchnummeriert.
 Das Identitätsfeld ist Freitext mit Vorschlagsliste aus `heroes.js`; passt der Name auf
 einen bekannten Helden, erscheint daneben dessen aufgedruckter Startwert als Erinnerung.
 
+Die Vorschlagsliste ist eine **eigene**, nicht die des Browsers (`<datalist>`): deren
+Pfeil filtert nach dem, was im Feld steht, und bot bei eingetragenem „Daredevil“ nur
+Daredevil an — wer einen anderen Helden wollte, musste den Namen erst löschen. Hier
+zeigt der Pfeil immer **alle** Helden, ebenso ↓ und Alt+↓ im Feld; der eingetragene ist
+fett und die Markierung beginnt bei ihm. Gefiltert wird nur nach dem, was **getippt**
+wird, ohne Rücksicht auf Groß- und Kleinschreibung oder Akzente. Wer ins Feld wechselt,
+findet den Namen markiert, und der erste Buchstabe ersetzt ihn; ein Klick in ein Feld,
+in dem man schon ist, setzt den Cursor wie gewohnt. Ein Druck auf den Pfeil oder in die
+Liste nimmt dem Feld den Fokus nicht — auf dem Handy schöbe sich sonst die Tastatur über
+die Liste, die man gerade geöffnet hat. Die Namen selbst liefert weiterhin die
+`<datalist>`, die jedes Modul anlegt; nur zeichnet sie nicht mehr der Browser.
+
 Dasselbe Feld nimmt auch ein **Deck von MarvelCDB** an — die Kennung allein
 (`1213577`) oder den ganzen Link, wie ihn die Seite herausgibt. Erkannt wird
 beides beim Verlassen des Feldes, nicht bei jedem Tastendruck; sonst löste jede
@@ -546,7 +558,7 @@ der Teilen-Knopf mit seinem Link auch tut; beide gehen inzwischen durch
 denselben Helfer `W.copyText()`.
 
 **Solange ein Deck verknüpft ist, ist das Feld gesperrt** und die Vorschlagsliste
-abgehängt: der Held kommt aus dem Deck, und ein daneben getippter Name würde dem
+samt Pfeil weg: der Held kommt aus dem Deck, und ein daneben getippter Name würde dem
 Link direkt darunter widersprechen — der Bogen behauptete dann zwei Helden auf
 einmal. Gesperrt heißt `readonly`, nicht `disabled`: der Wert bleibt markierbar,
 kopierbar und für Vorlesewerkzeuge lesbar. Wer trotzdem tippt, bekommt einen
