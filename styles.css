@@ -3486,6 +3486,25 @@ body[class*="dnd-"] .entry-list { min-height: 2.2rem; outline: 1px dashed var(--
   line-height: 1.2;
 }
 
+/* What's new. The list grows for somebody who skipped a few updates, so the
+   list scrolls and heading and button stay put: with the whole dialog
+   scrolling, the button's autofocus would carry the view to the end of the
+   list before anyone read its start. Flex only while open — an author display
+   beats the UA's dialog:not([open]) { display: none }, the same trap as
+   [hidden], and the closed dialog would stand on the page. */
+.news-dialog { width: min(32rem, calc(100vw - 2rem)); }
+.news-dialog[open] { display: flex; flex-direction: column; }
+.news-dialog h2 { font-size: 1.1rem; text-transform: uppercase; }
+.news-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.news-body h3 {
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin: 0.9rem 0 0.3rem;
+}
+.news-body ul { margin: 0; padding-left: 1.2rem; }
+.news-body li + li { margin-top: 0.4rem; }
+
 .help-dialog { overflow: auto; }
 .help-head {
   display: flex;

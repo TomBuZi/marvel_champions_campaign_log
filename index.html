@@ -234,6 +234,20 @@
       </div>
     </dialog>
 
+    <!-- What's new since this browser last looked: opened once per update by
+         core.js (maybeShowNews), with one section per entry of news.js that
+         this browser has not shown yet. Markup here, the entries built there,
+         the same split as the help dialog. The autofocus is not decoration:
+         once the list overflows, Chromium makes the scrolling body itself
+         focusable, and without it the focus would land there. -->
+    <dialog id="news-dialog" class="dialog news-dialog" aria-labelledby="news-title">
+      <h2 id="news-title" data-i18n="newsTitle">Neu im Logbuch</h2>
+      <div class="news-body" id="news-body"></div>
+      <div class="dialog-actions">
+        <button id="btn-news-close" type="button" class="btn btn-primary" data-i18n="newsClose" autofocus>Alles klar</button>
+      </div>
+    </dialog>
+
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <footer class="footer">
@@ -263,6 +277,7 @@
     </footer>
 
     <script src="i18n.js"></script>
+    <script src="news.js"></script>
     <script src="widgets.js"></script>
     <script src="heroes.js"></script>
     <script src="marvelcdb.js"></script>

@@ -369,6 +369,10 @@ ansehen), erst dann ist die Vorschau-URL aktuell.
 
 ### 8. Nach `main` holen
 
+Vorher fragen, ob das Update einen Eintrag in `news.js` braucht — siehe
+[Neuigkeiten](#neuigkeiten--newsjs). Was Spieler bemerken, braucht einen; den
+Wortlaut legt der Besitzer fest.
+
 ```bash
 git checkout main && git merge --ff-only origin/main
 git merge --no-ff preview/<kurzname> -F <nachrichtendatei>
@@ -428,6 +432,29 @@ hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ d
   Systemschrift heraus. Soll sich der Schriftzug ändern, wird der Umriss neu aus
   der Schrift erzeugt (fontTools; für WOFF2 braucht es dort einen
   Brotli-Decoder), nicht von Hand nachgezeichnet.
+
+## Neuigkeiten — `news.js`
+
+Was ein Update für die Spieler ändert, bekommt einen Eintrag in `news.js`. Wer die
+App schon benutzt hat, sieht ihn beim nächsten Start einmal im Fenster „Neu im
+Logbuch“; wie das abläuft, steht in der README unter „Neuigkeiten“.
+
+* **Den Wortlaut bestimmt der Besitzer.** Einen Entwurf auf Deutsch und Englisch
+  vorlegen und fragen, bevor er nach `main` geht. Diese Sätze lesen alle Spieler;
+  sie sind keine Doku, die man nebenbei mitschreibt.
+* **Ein Eintrag je Update, der neueste oben, die Kennung ist der Tag, an dem es
+  live geht.** Zwei an einem Tag: `2026-12-13-2`. Die Kennung ist zugleich die
+  Version — ohne neuen Eintrag kein Fenster, und eine Korrektur, die niemandem
+  auffällt, braucht auch keinen.
+* **Eine veröffentlichte Kennung nie ändern oder wiederverwenden.** Gemerkt wird
+  die Kennung, nicht der Text: eine neue Fassung unter derselben Kennung sieht
+  niemand, der die alte gesehen hat, und eine kleinere Kennung als die gemerkte nie.
+  Wer etwas nachträgt, schreibt einen neuen Eintrag.
+* **Die Vorschau teilt den Vermerk mit dem Betrieb**, wie sie den ganzen Speicher
+  teilt: wer sie mit dem neuen Eintrag öffnet, bekommt ihn danach im Betrieb nicht
+  mehr gezeigt. Ansehen lässt sich das Fenster lokal über `test/seed.html?news=1`;
+  ohne `news=1` gilt dort alles als gelesen, damit es nicht vor jedem Screenshot
+  steht.
 
 ## Fallstricke, die schon Zeit gekostet haben
 
@@ -497,7 +524,12 @@ hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ d
   Bösartig ist daran der Test: die Zusicherung prüfte `node.hidden`, und die
   **Eigenschaft war die ganze Zeit `true`**. Grün, während es auf dem Schirm
   stand. Sichtbarkeit prüft man am berechneten `display`, nie am Attribut —
-  gefunden hat es nur ein Blick auf einen Screenshot.
+  gefunden hat es nur ein Blick auf einen Screenshot. **Dasselbe gilt für
+  `<dialog>`:** das UA-Stylesheet versteckt einen geschlossenen mit
+  `dialog:not([open])`, und ein `display: flex` auf der Klasse stellt ihn
+  geschlossen mitten auf die Seite. Das Neuigkeiten-Fenster ist ein Flex-Container
+  und bekommt sein `display` deshalb nur unter `[open]`; `lint.js` verlangt das für
+  jede Regel, deren Subjekt ein Dialog ist.
 * **Ein Bogen muss kein eigenes PDF sein.** Bei MC39 gibt es keinen
   Kampagnenbogen zum Herunterladen, und der erste Eindruck war deshalb „diese
   Kampagne hat keinen Bogen“ — sie hat einen, auf der **Rückseite des

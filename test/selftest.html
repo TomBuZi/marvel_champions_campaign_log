@@ -50,7 +50,20 @@
         localStorage.setItem("mcclog:lang", "de");
       }
 
-      function boot(hash, then) {
+      /* Every case but `news` runs as somebody who has already read the news.
+         A browser holding logs but no marker is a returning visitor, and would
+         meet the news dialog first — a modal that makes the sheet behind it
+         inert, which no other case is about. Only where the case has not set
+         the marker itself; a far-future id reads as "seen everything", and
+         the app never moves the marker back. */
+      function newsRead() {
+        if (localStorage.getItem("mcclog:newsSeen") === null) {
+          localStorage.setItem("mcclog:newsSeen", "9999-12-31");
+        }
+      }
+
+      function boot(hash, then, keepNews) {
+        if (!keepNews) newsRead();
         var f = document.createElement("iframe");
         f.style.cssText = "width:1200px;height:900px";
         f.src = "../index.html" + (hash || "");
@@ -429,6 +442,7 @@
          frame navigates a second time, so one "load" event proves nothing — poll
          until the app itself is in there. */
       function bootVia(src, then) {
+        newsRead();
         var f = document.createElement("iframe");
         f.style.cssText = "width:1200px;height:900px";
         f.src = src;
@@ -2725,6 +2739,138 @@
         });
       }
 
+      // ---------------------------------------------------------------- news
+      /* The what's-new dialog: core.js maybeShowNews(), entries in news.js.
+         Every expectation is derived from the frame's own NEWS, never written
+         out, so the next entry cannot turn this into a case about nothing —
+         and the partial catch-up below holds whether there is one entry or
+         ten. Each step boots a fresh frame on a marker it sets itself, hence
+         keepNews everywhere. */
+      function caseNews() {
+        function opened(d) { return d.querySelector("#news-dialog[open]"); }
+        function shown(node) {
+          return node.ownerDocument.defaultView.getComputedStyle(node).display !== "none";
+        }
+        function sections(d) { return d.querySelectorAll("#news-body section"); }
+        function itemsOf(section) {
+          return section ? [].map.call(section.querySelectorAll("li"),
+            function (li) { return li.textContent; }) : [];
+        }
+        function seen() { return localStorage.getItem("mcclog:newsSeen"); }
+
+        /* A browser that used the app before the dialog existed: logs, and
+           no marker at all. mtsLog() is also old and never exported, so the
+           export reminder wants the same moment. */
+        seed({ mts1: mtsLog() }, "mts1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var NEWS = w.NEWS;
+          var dlg = d.getElementById("news-dialog");
+          var btn = d.getElementById("btn-news-close");
+          var toast = d.getElementById("toast");
+          log("news.js lists at least one entry", Array.isArray(NEWS) && NEWS.length > 0);
+          log("a returning browser meets the news", !!opened(d) && shown(dlg));
+          log("one section per entry it has not seen",
+            sections(d).length === NEWS.length, sections(d).length + " of " + NEWS.length);
+          log("the newest first, point for point, in the reader's language",
+            JSON.stringify(itemsOf(sections(d)[0])) === JSON.stringify(NEWS[0].de),
+            JSON.stringify(itemsOf(sections(d)[0])));
+          var head = sections(d)[0] && sections(d)[0].querySelector("h3");
+          log("each section is headed by its date, spelled out",
+            !!head && head.textContent.indexOf(NEWS[0].id.slice(0, 4)) !== -1 &&
+              head.textContent.indexOf(NEWS[0].id) === -1,
+            head && head.textContent);
+          log("marked as seen the moment it opens", seen() === NEWS[0].id, seen());
+          log("focus starts on the button", d.activeElement === btn,
+            d.activeElement && d.activeElement.id);
+          log("the export reminder does not toast behind the backdrop", !shown(toast));
+
+          btn.click();
+          log("the button closes it", !opened(d));
+          log("closed, it takes no room on the page", !shown(dlg),
+            w.getComputedStyle(dlg).display);
+          /* "close" is queued, not dispatched inside close(), and a fixed
+             sleep under the runner's virtual clock came back before it about
+             every other run. So wait for the toast itself, with a deadline. */
+          var waited = 0;
+          (function untilToast() {
+            if (!shown(toast) && waited < 2000) {
+              waited += 20;
+              setTimeout(untilToast, 20);
+              return;
+            }
+            log("then the export reminder has its turn",
+              shown(toast) && toast.textContent === w.I18N.de.exportReminder,
+              toast.hidden + " after " + waited + " ms: " + toast.textContent.slice(0, 30));
+            frame.remove();
+
+            boot("", function (frame2, w2, d2) {
+              f0 = w2;
+              log("once seen, the next start stays quiet", !opened(d2));
+              log("and the reminder is not held back for it",
+                shown(d2.getElementById("toast")));
+              frame2.remove();
+
+              /* Seen up to the oldest entry still listed: everything after it,
+                 and nothing of what was already shown. */
+              localStorage.setItem("mcclog:newsSeen", NEWS[NEWS.length - 1].id);
+              boot("", function (frame3, w3, d3) {
+                f0 = w3;
+                var expect = NEWS.length - 1;
+                log("only what came after the entry last seen",
+                  expect === 0 ? !opened(d3) : !!opened(d3) && sections(d3).length === expect,
+                  sections(d3).length + " shown, " + expect + " expected");
+                frame3.remove();
+
+                /* A marker from a newer build — the browser beside an
+                   installed app started offline. Nothing to show, and the
+                   marker must not be pulled back to what this build knows. */
+                localStorage.setItem("mcclog:newsSeen", "9999-12-31");
+                boot("", function (frame4, w4, d4) {
+                  f0 = w4;
+                  log("a newer marker shows nothing", !opened(d4));
+                  log("and is not moved back", seen() === "9999-12-31", seen());
+                  frame4.remove();
+
+                  /* A marker older than every entry, in English: the whole
+                     list, in the other language, closed by the backdrop. */
+                  localStorage.setItem("mcclog:newsSeen", "2000-01-01");
+                  pinLang("en");
+                  boot("", function (frame5, w5, d5) {
+                    f0 = w5;
+                    var dlg5 = d5.getElementById("news-dialog");
+                    log("an old marker gets every entry since",
+                      !!opened(d5) && sections(d5).length === NEWS.length,
+                      sections(d5).length);
+                    log("English points in an English app",
+                      JSON.stringify(itemsOf(sections(d5)[0])) === JSON.stringify(NEWS[0].en));
+                    log("English heading",
+                      d5.getElementById("news-title").textContent === w5.I18N.en.newsTitle);
+                    dlg5.dispatchEvent(new w5.MouseEvent("click", { bubbles: true }));
+                    log("a click on the backdrop closes it", !opened(d5));
+                    frame5.remove();
+
+                    /* A first visit: nothing stored. The campaign dialog asks,
+                       the news does not — but the visit is marked, so the next
+                       update is news and this one never will be. */
+                    localStorage.clear();
+                    pinLang("de");
+                    boot("", function (frame6, w6, d6) {
+                      f0 = w6;
+                      log("a first visit gets the campaign dialog",
+                        d6.getElementById("campaign-dialog").open);
+                      log("and no news on top of it", !opened(d6));
+                      log("yet is marked as having seen it all", seen() === NEWS[0].id, seen());
+                      finish();
+                    }, true);
+                  }, true);
+                }, true);
+              }, true);
+            }, true);
+          })();
+        }, true);
+      }
+
       // ---------------------------------------------------------------- help
       /* The help dialog is cut in two: everything that is the same on every
          sheet stands in the shell dictionary as static data-i18n markup, and
@@ -3420,12 +3566,20 @@
           flag.click();
           log("releasing a name makes the die available again", !die().disabled);
 
-          setTimeout(function () {
-            log("closed dialogs leave nothing behind",
-              d.querySelectorAll("dialog.confirm-dialog").length === 0,
-              d.querySelectorAll("dialog.confirm-dialog").length);
+          /* The removal rides on the queued "close" event, which under the
+             runner's virtual clock has taken most of a second to arrive (see
+             caseNews). Waited for, with a deadline, rather than slept on. */
+          var waited = 0;
+          (function untilGone() {
+            var left = d.querySelectorAll("dialog.confirm-dialog").length;
+            if (left && waited < 2000) {
+              waited += 20;
+              setTimeout(untilGone, 20);
+              return;
+            }
+            log("closed dialogs leave nothing behind", left === 0, left + " after " + waited + " ms");
             finish();
-          }, 50);
+          })();
         });
       }
 
@@ -7327,7 +7481,7 @@
         });
       }
 
-      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
+      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, news: caseNews, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,

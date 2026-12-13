@@ -486,6 +486,9 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
   Startbildschirm, eigenes Fenster ohne Adressleiste, und der Start klappt auch
   ohne Netz. Bietet der Browser die Installation an, steht unten im Footer
   „📲 Als App installieren“. Siehe [Als App installieren](#als-app-installieren).
+* **Neuigkeiten nach einem Update**: wer die App schon benutzt hat, bekommt beim
+  ersten Start nach einem Update einmal das Fenster „Neu im Logbuch“ mit allem, was
+  seit seinem letzten Besuch dazugekommen ist. Siehe [Neuigkeiten](#neuigkeiten).
 
 ### Fortschritt, „1“, „2“, „Gescheitert“
 
@@ -633,11 +636,15 @@ anbietet; alternativ Menü ⋮ → „App installieren“ (bzw. „Zum Startbild
 hinzufügen“). Auf dem iPhone geht es in Safari über Teilen → „Zum Home-Bildschirm“;
 dort öffnet der Chip stattdessen die Hilfe an der Stelle, die das erklärt.
 
-* **Die Bögen bleiben dieselben.** App und Browser teilen sich auf dem Gerät den
-  Speicher derselben Adresse — wer bisher im Browser gespielt hat, findet in der
-  installierten App alles wieder. Android bietet die installierte App außerdem für
-  Links auf ihre Adresse an, ein geteilter `#log=`-Link aus dem Gruppenchat kann sich
-  also direkt in ihr öffnen.
+* **Ob die Bögen mitkommen, hängt vom Gerät ab.** Auf Android und mit Chrome oder
+  Edge am Computer teilt sich die App den Speicher mit dem Browser, aus dem sie
+  installiert wurde — wer bisher dort gespielt hat, findet in der App alles wieder.
+  Auf iPhone und iPad dagegen beginnt eine App vom Home-Bildschirm **leer**, getrennt
+  von Safari, und ein anderer Browser hat auf jedem Gerät ohnehin seinen eigenen
+  Speicher. Dorthin kommen die Bögen über Export und Import oder den Share-Link; die
+  Hilfe sagt das an der Stelle, an die der Chip auf dem iPhone führt. Android bietet
+  die installierte App außerdem für Links auf ihre Adresse an, ein geteilter
+  `#log=`-Link aus dem Gruppenchat kann sich also direkt in ihr öffnen.
 * **Installiert wird die Adresse, nicht die Seite.** Eine App von
   `tombuzi.github.io/…` bleibt dort. Zieht die App einmal auf eine andere Adresse um,
   wird sie dort neu installiert — und die Bögen ziehen auf dem Weg um, den der Umzug
@@ -666,11 +673,42 @@ Haken. Quelle ist `icons/icon.svg`; die PNGs
 erzeugt `python tools/render-icons.py` daraus — kein Build-Schritt, die PNGs liegen im
 Repo, das Skript macht sie nur reproduzierbar.
 
+### Neuigkeiten
+
+Was sich mit einem Update ändert, steht in `news.js`: ein Eintrag je Update, der
+neueste zuerst, jeder mit einem Datum als Kennung und denselben Punkten auf Deutsch
+und Englisch. Wer die App schon benutzt hat, sieht beim nächsten Start einmal das
+Fenster „Neu im Logbuch“ mit allen Einträgen seit seinem letzten Besuch, jeden unter
+seinem Datum.
+
+* **Die Kennung des neuesten Eintrags ist die Version.** Der Browser merkt sich, bis
+  zu welcher Kennung er schon etwas gezeigt hat (`mcclog:newsSeen`). Ein Update ohne
+  neuen Eintrag zeigt nichts — nicht jede Korrektur ist eine Neuigkeit —, und es gibt
+  keine zweite Versionsnummer, die man vergessen könnte; aus demselben Grund hat
+  `sw.js` keine.
+* **Gezeigt heißt gesehen.** Vermerkt wird beim Öffnen, nicht beim Schließen: wer die
+  Seite mit offenem Fenster zumacht, bekommt es nicht wieder und wieder.
+* **Ein erster Besuch bekommt nichts.** Für ihn ist alles neu, und der
+  Kampagnen-Dialog stellt gerade die eine Frage, auf die es ankommt. Vermerkt wird er
+  trotzdem, damit das nächste Update für ihn eine Neuigkeit ist und die alten es nie
+  werden. Als wiederkehrend gilt, wer vor dem Besuch Bögen gespeichert hatte — ein
+  Share-Link in einen leeren Browser ist also noch ein erster Besuch.
+* **Eins nach dem anderen.** Steht der Kampagnen-Dialog offen, wartet die Neuigkeit
+  auf den nächsten Start; die Erinnerung an den Export wartet, bis das Fenster zu ist —
+  ein Hinweis unter dem Schleier eines Dialogs wird nicht gelesen.
+* **Verglichen wird die Kennung, nicht die Position.** Die installierte App startet
+  ohne Netz mit den Dateien von gestern, während der Browser daneben schon einen
+  neueren Eintrag gezeigt hat; sie kennt diesen nicht und zeigt dann eben nichts,
+  statt alles noch einmal.
+
+`test/lint.js` prüft die Reihenfolge, das Format der Kennungen und dass beide
+Sprachen gleich viele Punkte haben; der Browser-Fall `news` die Abläufe oben.
+
 ---
 
 ## Speicherkonzept
 
-Alles liegt in `localStorage` dieses Browsers, unter fünf Schlüsseln:
+Alles liegt in `localStorage` dieses Browsers, unter sechs Schlüsseln:
 
 | Schlüssel | Inhalt |
 |---|---|
@@ -679,6 +717,7 @@ Alles liegt in `localStorage` dieses Browsers, unter fünf Schlüsseln:
 | `mcclog:lang` | `de` oder `en` |
 | `mcclog:theme` | `light`, `dark` oder nicht gesetzt (System folgen) |
 | `mcclog:exported` | wann welcher Bogen auf **diesem Gerät** zuletzt exportiert wurde |
+| `mcclog:newsSeen` | bis zu welchem Eintrag von `news.js` dieser Browser die Neuigkeiten gezeigt hat |
 
 Der Browser-Speicher ist **kein Langzeitarchiv**: Browser räumen ihn unter Platzmangel
 auf, und iOS-Safari leert ihn nach sieben Tagen ohne Besuch — genau der Rhythmus einer
@@ -736,6 +775,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `core.js` | Speichern, mehrere Bögen, Quarantäne, Export/Import, Share-Link, Druck, Sprache, Theme, Kampagnen-Registry |
 | `widgets.js` | wiederverwendbare Bausteine: Checkbox, Zahlenfeld, Textfeld, Identitätsfeld mit Deck-Verknüpfung, Auswahl mit Ausschluss, Fortschrittszähler, Icon-Button, String-Liste mit Drag&Drop — jeweils mit optionalem gesperrten Zustand; dazu `copyText()`, die Zwischenablage-Anbindung der ganzen App |
 | `i18n.js` | `window.I18N = { de, en }` — nur Strings des Rahmens |
+| `news.js` | `window.NEWS`: was sich mit welchem Update geändert hat, neuester Eintrag zuerst, für das Fenster „Neu im Logbuch“ |
 | `heroes.js` | 72 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
 | `pwa.js` | die installierbare App: registriert den Service Worker, zeigt den Installations-Chip im Footer, färbt die Statusleiste nach dem Bogen |
 | `sw.js` | der Service Worker: erst das Netz, der eigene Speicher nur ohne Netz; die Liste fürs Vorab-Speichern wird aus `index.html` und `styles.css` abgeleitet |
@@ -946,7 +986,9 @@ in der Vorschau gibt, erscheint im Betrieb mit ⚠ als nicht lesbar — das ist 
 Quarantäne und kein Fehler (siehe [Bögen, die diese Version nicht lesen
 kann](#bögen-die-diese-version-nicht-lesen-kann)). In der Vorschau erzeugte
 Share-Links nicht weitergeben: sie zeigen in ein Verzeichnis, das mit dem Branch
-wieder verschwindet.
+wieder verschwindet. Und wer eine Vorschau mit einem neuen Eintrag in `news.js`
+öffnet, hat ihn danach auch im Betrieb schon gesehen — der Vermerk liegt im selben
+Speicher.
 
 Wird der Branch gelöscht — auch automatisch nach dem Merge —, räumt der Workflow das
 Verzeichnis wieder ab.

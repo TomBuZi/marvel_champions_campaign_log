@@ -28,6 +28,10 @@
   /* Device-local and deliberately outside the log data: it records this
      device's backups, not anything about the campaign. */
   var STORE_EXPORTED = "mcclog:exported";
+  /* The newest entry of news.js this browser has shown. Device-local for the
+     same reason: it says what was put in front of this browser, and it must
+     never travel with a log. */
+  var STORE_NEWS = "mcclog:newsSeen";
   var EXPORT_REMINDER_DAYS = 14;
   /* Roughly where a share link starts getting truncated by messengers, mail
      clients and QR codes. */
@@ -866,6 +870,85 @@
     view.appendChild(legal);
   }
 
+  // ---- What's new ----------------------------------------------------------
+  /* news.js lists the updates worth telling, newest first, and the newest id
+     is the version this is about: see the head of that file for why there is
+     no other version number.
+
+     Ids are compared as strings, never looked up by position. The marker can
+     name an entry this build has never heard of: the installed app, started
+     offline, runs the files it last cached, while the browser beside it has
+     already shown a newer entry. A lookup would miss and show everything over
+     again; the comparison shows nothing older than what was seen. Nor does
+     the marker move back: it is only ever written with an id above it. */
+  function newsEntries() {
+    return Array.isArray(window.NEWS) ? window.NEWS : [];
+  }
+  function newsSeen() {
+    try { return localStorage.getItem(STORE_NEWS) || ""; } catch (e) { return ""; }
+  }
+  function markNewsSeen(id) {
+    try { localStorage.setItem(STORE_NEWS, id); } catch (e) { /* quota or private mode */ }
+  }
+
+  /* The id is a date, and the heading says it the way the reader says dates.
+     Built in UTC and formatted in UTC, so no time zone can move it a day. */
+  function newsDate(id) {
+    var p = id.split("-");
+    var date = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return date.toLocaleDateString(tr().htmlLang,
+      { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+
+  /* One section per entry, its date over its points. Text, never innerHTML,
+     like the campaign help. */
+  function renderNews(entries) {
+    var body = document.getElementById("news-body");
+    body.innerHTML = "";
+    entries.forEach(function (entry) {
+      var section = el("section");
+      var h = el("h3");
+      h.textContent = newsDate(entry.id);
+      section.appendChild(h);
+      var list = el("ul");
+      (lang === "de" ? entry.de : entry.en).forEach(function (text) {
+        var li = el("li");
+        li.textContent = text;
+        list.appendChild(li);
+      });
+      section.appendChild(list);
+      body.appendChild(section);
+    });
+  }
+
+  /* Opens the dialog if this browser has news it has not shown; says whether
+     it did. Marked as seen the moment it opens rather than when it closes:
+     "shown" is the promise, and a page closed with the dialog still up must
+     not ask again and again.
+
+     `returning` says whether this browser held logs before the visit began.
+     Somebody who never used the app has nothing to catch up on — to them all
+     of it is new, and the campaign dialog is already asking the one question
+     that matters. They are marked anyway, so that the next update is news to
+     them and the earlier ones never are. A browser that used the app before
+     this dialog existed has logs but no marker, and gets the news. */
+  function maybeShowNews(returning) {
+    var news = newsEntries();
+    if (!news.length) return false;
+    var seen = newsSeen();
+    if (!seen && !returning) { markNewsSeen(news[0].id); return false; }
+    /* No sheet means the campaign dialog has the floor. The news waits for a
+       start that has a sheet behind it, unmarked, instead of stacking a
+       second modal on the first. */
+    if (!activeId) return false;
+    var fresh = news.filter(function (entry) { return entry.id > seen; });
+    if (!fresh.length) return false;
+    renderNews(fresh);
+    document.getElementById("news-dialog").showModal();
+    markNewsSeen(news[0].id);
+    return true;
+  }
+
   // ---- New-log dialog ------------------------------------------------------
   /* The campaign of a log is fixed at creation, so it has to be asked for.
      With exactly one campaign registered there is nothing to ask, and the
@@ -1081,6 +1164,15 @@
       if (e.target === help) help.close();   // click on the backdrop area
     });
 
+    // The news dialog closes the same three ways: its button, Esc, the backdrop.
+    var news = document.getElementById("news-dialog");
+    document.getElementById("btn-news-close").addEventListener("click", function () {
+      news.close();
+    });
+    news.addEventListener("click", function (e) {
+      if (e.target === news) news.close();
+    });
+
     document.getElementById("btn-lang").addEventListener("click", function () {
       lang = lang === "de" ? "en" : "de";
       saveStorage();
@@ -1110,6 +1202,9 @@
     loadStorage();
     applyTheme();
     requestPersistentStorage();
+    /* Taken before a share link can add a log: following somebody's link into
+       an empty browser is still a first visit. */
+    var returning = Object.keys(logs).length > 0;
 
     // A shared log in the URL fragment: update it if already present (by GUID
     // or name), otherwise import as new (after confirmation).
@@ -1131,12 +1226,20 @@
     bind();
     renderAll();
     /* Nothing stored at all: ask which campaign instead of picking one on the
-       visitor's behalf. Nothing is written until the dialog is answered, and
+       visitor's behalf. No log is written until the dialog is answered, and
        the page behind it stays empty meanwhile — renderCampaign() and
        applyCampaignChrome() both have a branch for having no active log. After
        bind(), because the dialog's own buttons are wired there. */
     if (!activeId) newLog();
-    maybeRemindExport();
+    /* One thing at a time: a toast under a modal sits behind its backdrop,
+       unread, and is gone before the dialog is. So the export reminder waits
+       until the news is closed. */
+    if (maybeShowNews(returning)) {
+      document.getElementById("news-dialog")
+        .addEventListener("close", maybeRemindExport, { once: true });
+    } else {
+      maybeRemindExport();
+    }
   }
 
   if (document.readyState === "loading") {
