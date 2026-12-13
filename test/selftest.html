@@ -2974,6 +2974,87 @@
         });
       }
 
+      // --------------------------------------------------------------- theme
+      /* The theme row's three settings: follow the system, light, dark. What
+         the system asks for is stubbed inside the frame, because the cycle
+         depends on it and a headless browser only ever answers one way. The
+         labels are compared with the frame's own dictionary, never written
+         out. */
+      function caseTheme() {
+        function stubSystem(w, state) {
+          var real = w.matchMedia;
+          w.matchMedia = function (q) {
+            if (/prefers-color-scheme/.test(q)) {
+              return { matches: state.dark && /dark/.test(q), media: q,
+                addEventListener: function () {}, removeEventListener: function () {} };
+            }
+            return real.call(w, q);
+          };
+        }
+        function stored() { return localStorage.getItem("mcclog:theme"); }
+
+        seed({ mts1: mtsLog() }, "mts1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var sys = { dark: false };
+          stubSystem(w, sys);
+          var de = w.I18N.de;
+          var btn = d.getElementById("btn-theme");
+          function attr() { return d.documentElement.getAttribute("data-theme"); }
+          function label() { return btn.querySelector(".menu-label").textContent; }
+          function badge() { return btn.querySelector(".menu-badge").textContent; }
+
+          log("a browser that never chose follows the system", attr() === null && stored() === null);
+          log("and the row says so", label() === de.themeSystem, label());
+
+          /* By day. */
+          btn.click();
+          log("by day the first tap turns dark: something visibly happens",
+            attr() === "dark" && stored() === "dark", attr() + "/" + stored());
+          log("and the row names the setting in force", label() === de.themeDark, label());
+          btn.click();
+          log("the second tap goes to what the system shows", attr() === "light" && stored() === "light");
+          btn.click();
+          log("the third follows the system again, and forgets the choice",
+            attr() === null && stored() === null, attr() + "/" + stored());
+          var badges = {};
+          badges[badge()] = true;
+
+          /* By night: the same row, the other way round. */
+          sys.dark = true;
+          btn.click();
+          log("by night the first tap turns light", attr() === "light");
+          badges[badge()] = true;
+          btn.click();
+          log("then dark", attr() === "dark");
+          badges[badge()] = true;
+          btn.click();
+          log("then the system again", attr() === null && stored() === null);
+          log("each setting has a badge of its own", Object.keys(badges).length === 3,
+            Object.keys(badges).join(" "));
+
+          /* A choice stored by the old two-way switch stays — and is two taps
+             from following the system, whichever way the system stands. */
+          localStorage.setItem("mcclog:theme", "dark");
+          frame.remove();
+          boot("", function (frame2, w2, d2) {
+            f0 = w2;
+            stubSystem(w2, { dark: false });
+            var btn2 = d2.getElementById("btn-theme");
+            log("a stored choice from before stays in force",
+              d2.documentElement.getAttribute("data-theme") === "dark");
+            log("and the row names it",
+              btn2.querySelector(".menu-label").textContent === w2.I18N.de.themeDark);
+            btn2.click();
+            btn2.click();
+            log("two taps lead back to the system",
+              d2.documentElement.getAttribute("data-theme") === null && stored() === null,
+              d2.documentElement.getAttribute("data-theme") + "/" + stored());
+            finish();
+          });
+        });
+      }
+
       // ---------------------------------------------------------------- help
       /* The help dialog is cut in two: everything that is the same on every
          sheet stands in the shell dictionary as static data-i18n markup, and
@@ -7604,7 +7685,7 @@
         });
       }
 
-      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, news: caseNews, version: caseVersion, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
+      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, news: caseNews, version: caseVersion, theme: caseTheme, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,

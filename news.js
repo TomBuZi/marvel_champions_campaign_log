@@ -18,6 +18,16 @@
    Loaded as a plain script (no ES module) so the app also works via file://. */
 window.NEWS = [
   {
+    version: "1.1.0",
+    date: "2026-12-13",
+    de: [
+      "„Design“ im Menü hat jetzt drei Stufen: wie das System, hell und dunkel.",
+    ],
+    en: [
+      "“Theme” in the menu now has three settings: match the system, light and dark.",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-13",
     de: [

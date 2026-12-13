@@ -477,8 +477,14 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
   Entscheidung und kein Fehler; scheitert er dagegen, übernimmt die Zwischenablage,
   und ohne Zwischenablage steht der Link zum Herauskopieren im Dialog.
 * **Druckansicht** als reine Textfassung in Schwarzweiß, damit nichts abgeschnitten wird.
-* **Deutsch und Englisch**, hell und dunkel, beides umschaltbar und gespeichert —
-  die Sprache lässt sich auch über die Adresse vorgeben (`…/de/`, `…/en/`).
+* **Deutsch und Englisch**, umschaltbar und gespeichert — die Sprache lässt sich
+  auch über die Adresse vorgeben (`…/de/`, `…/en/`).
+* **Design wie das System, hell oder dunkel**: eine Zeile im Menü schaltet durch die
+  drei Stufen. „Wie das System“ ist die Vorgabe und wechselt mit dem Gerät, auf dem
+  Handy also abends ins Dunkle. Der erste Tipp wechselt immer sichtbar; nur der
+  Schritt zurück auf „wie das System“ kann gleich aussehen, solange das System
+  dasselbe zeigt. Eine früher gespeicherte feste Wahl bleibt und ist zwei Tipps von
+  „wie das System“ entfernt.
 * Läuft auch offline und direkt von der Festplatte (`file://`) — bis auf das
   Nachschlagen eines verknüpften Decks, das ohne Netz einfach nichts findet und
   sonst nichts ändert.

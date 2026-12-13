@@ -762,11 +762,33 @@
     }
   }
 
-  /* Effective theme, resolving "follow system" (null) against the OS setting. */
-  function effectiveTheme() {
-    if (theme) return theme;
+  /* What the system asks for right now, whatever was chosen here. Read at the
+     moment it is needed, never cached: a phone switches at dusk while the app
+     is open. Following the system needs no listener at all — the stylesheet's
+     media query repaints by itself, and pwa.js repaints the status bar. */
+  function systemTheme() {
     var m = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
     return m && m.matches ? "dark" : "light";
+  }
+
+  /* The theme row has three settings: follow the system (null), light, dark.
+     It used to be a two-way switch, and the first tap pinned a theme for good:
+     there was no way back to following the system, so a phone that turns dark
+     at night stopped taking the app along.
+
+     The order of the cycle is chosen so that only one step can look as if
+     nothing happened. Following the system, the first tap goes to the
+     opposite of what is on screen; a choice that differs from the system goes
+     to the one that matches it; a choice that matches the system goes back to
+     following it. That last step changes the row and not the screen — which
+     is exactly what following the system means while the system agrees. A
+     stored choice from the old switch stays as it is, two taps at most from
+     following again. */
+  function nextTheme() {
+    var sys = systemTheme();
+    if (!theme) return sys === "dark" ? "light" : "dark";
+    if (theme !== sys) return sys;
+    return null;
   }
   function applyTheme() {
     if (theme) document.documentElement.setAttribute("data-theme", theme);
@@ -789,11 +811,14 @@
     btn.title = label;
     btn.setAttribute("aria-label", label);
   }
+  /* Names the setting in force, not the step a tap would take: with three
+     settings, a label that announces the next one leaves the current one
+     unsaid. */
   function updateThemeToggle() {
-    var dark = effectiveTheme() === "dark";
+    var d = tr();
     setMenuRow(document.getElementById("btn-theme"),
-      dark ? tr().themeToLight : tr().themeToDark,
-      dark ? "☀️" : "🌙");
+      theme === "dark" ? d.themeDark : theme === "light" ? d.themeLight : d.themeSystem,
+      theme === "dark" ? "🌙" : theme === "light" ? "☀️" : "🌓");
   }
   function updateLangToggle() {
     var d = tr();
@@ -1227,7 +1252,7 @@
     });
 
     document.getElementById("btn-theme").addEventListener("click", function () {
-      theme = effectiveTheme() === "dark" ? "light" : "dark";
+      theme = nextTheme();
       applyTheme();
       saveStorage();
       updateThemeToggle();
