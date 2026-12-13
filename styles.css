@@ -2951,6 +2951,88 @@ button:focus-visible {
   opacity: 0.8;
 }
 
+/* ---------- Suggestion list (suggestionList() in widgets.js) ---------- */
+/* The input with its arrow inside the right edge, and the popup under it.
+   Positioned against this box, so the popup travels with the field when the
+   page scrolls; nothing between here and the sheet clips (only .sheet-table
+   hides overflow, and no identity field sits in one). */
+.combo { position: relative; }
+.combo > .text-input { padding-right: 2rem; }
+.combo-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+/* It sets a display of its own, so it has to restate [hidden] — the trap
+   CLAUDE.md describes. Hidden is how a linked deck takes the arrow away. */
+.combo-toggle[hidden] { display: none; }
+/* Drawn, not a glyph: Exo 2 has no triangle, and a fallback font would set
+   the arrow in a different weight on every system. Points up while open. */
+.combo-toggle::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+}
+.combo.is-open .combo-toggle::before { transform: translateY(25%) rotate(225deg); }
+
+/* The menu's panel, one weight lighter: a popup of the same app. z-index
+   below the menu (40) and the toast (60), which both outrank a field. */
+.combo-list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0.2rem;
+  list-style: none;
+  max-height: min(16rem, 45vh);
+  overflow-y: auto;
+  background: var(--panel-1);
+  color: var(--text);
+  border: var(--rule) solid var(--bar);
+  border-radius: var(--radius);
+  box-shadow: var(--ink-shadow);
+  /* It sits inside a .field-label, whose small uppercase caption style is
+     for the caption, not for names to pick from (the reset .units-line
+     and .deck-link need too). A touch larger than the field, and rows
+     tall enough to hit with a finger. */
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.combo.opens-up .combo-list {
+  top: auto;
+  bottom: calc(100% + 0.25rem);
+}
+.combo-option {
+  padding: 0.45rem 0.6rem;
+  border-radius: calc(var(--radius) - 4px);
+  cursor: pointer;
+}
+/* The hero on the sheet, so the full roster says where it stands. */
+.combo-option.is-current { font-weight: 700; }
+.combo-option.is-active { background: var(--pill); }
+/* Hover only where there is a pointer that hovers: on a phone the last tap
+   would otherwise stay coloured. */
+@media (hover: hover) {
+  .combo-option:hover { background: var(--pill); }
+}
+
 .deck-chip {
   display: flex;
   align-items: center;

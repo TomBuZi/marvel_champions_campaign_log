@@ -2431,8 +2431,14 @@
                and the suggestion list goes with it: a name typed over the top
                would disagree with the link right under it. */
             log("a linked deck locks the identity field", field().readOnly);
-            log("and detaches the suggestion list",
-              !field().hasAttribute("list"), field().getAttribute("list"));
+            /* The arrow goes with the lock, and the keyboard twin of the arrow
+               opens nothing either: the list is the field's own now
+               (suggestionList() in widgets.js), so "detached" means both. */
+            press("ArrowDown");
+            log("and takes the suggestion list away, arrow and all",
+              w.getComputedStyle(card().querySelector(".combo-toggle")).display === "none" &&
+              w.getComputedStyle(card().querySelector(".combo-list")).display === "none",
+              w.getComputedStyle(card().querySelector(".combo-toggle")).display);
             log("and the lock is visible, not only enforced",
               field().classList.contains("is-locked"), field().className);
             var toastNode = d.getElementById("toast");
@@ -2445,8 +2451,8 @@
             unlink();
             log("clearing the deck unlocks the field", !field().readOnly);
             log("and hands the suggestion list back",
-              field().getAttribute("list") === "hero-suggestions",
-              field().getAttribute("list"));
+              w.getComputedStyle(card().querySelector(".combo-toggle")).display !== "none",
+              w.getComputedStyle(card().querySelector(".combo-toggle")).display);
 
             // A bare id: same result, no address to parse.
             type("1");
@@ -2558,6 +2564,164 @@
               finish();
             }, 0);
           }
+        });
+      }
+
+      // ------------------------------------------------------------ herolist
+      /* The identity field's own suggestion list (suggestionList() in
+         widgets.js). It replaced the browser's <datalist> popup, whose arrow
+         filters by whatever the field holds: with "Daredevil" on the sheet it
+         offered Daredevil and nothing else. The assertions that carry the
+         point are the ones after a hero is in the field — the arrow must then
+         still offer the whole roster.
+
+         The roster is read from the module's own <datalist>, and so is every
+         expectation here: no hero name and no roster size is written out, so
+         the next hero added to heroes.js cannot turn these into assertions
+         about nothing. */
+      function caseHeroList() {
+        var heroLog = mtsLog();
+        heroLog.state.players = [{ hero: "", hp: null }, { hero: "", hp: null }];
+        seed({ mts1: heroLog }, "mts1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          function card(i) { return d.querySelectorAll(".player-card")[i || 0]; }
+          function field(i) { return card(i).querySelector(".text-input"); }
+          function arrow(i) { return card(i).querySelector(".combo-toggle"); }
+          function popup(i) { return card(i).querySelector(".combo-list"); }
+          function shown(node) { return !!node && w.getComputedStyle(node).display !== "none"; }
+          function rows() {
+            return Array.prototype.map.call(popup().querySelectorAll('[role="option"]'),
+              function (o) { return o.textContent; });
+          }
+          function activeRow() {
+            var id = field().getAttribute("aria-activedescendant");
+            return id ? d.getElementById(id) : null;
+          }
+          /* Saving is debounced; pagehide is the app's own flush. */
+          function stored() {
+            w.dispatchEvent(new w.Event("pagehide"));
+            return JSON.parse(localStorage.getItem("mcclog:logs")).mts1.state.players[0].hero;
+          }
+          /* Returns whether the key went through, i.e. false when the list
+             claimed it with preventDefault. */
+          function key(k, alt) {
+            return field().dispatchEvent(new w.KeyboardEvent("keydown",
+              { key: k, altKey: !!alt, bubbles: true, cancelable: true }));
+          }
+          function mouse(node, type) {
+            return node.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true }));
+          }
+          function typeIn(value) { field().value = value; fire(field(), "input"); }
+          var roster = Array.prototype.map.call(d.querySelector("datalist").options,
+            function (o) { return o.value; });
+
+          log("the roster is there to offer", roster.length > 10, roster.length);
+          log("the field no longer hands its list to the browser",
+            !field().hasAttribute("list"), field().getAttribute("list"));
+          log("it is a combobox wired to a listbox of its own",
+            field().getAttribute("role") === "combobox" &&
+            field().getAttribute("aria-controls") === popup().id &&
+            popup().getAttribute("role") === "listbox",
+            field().getAttribute("aria-controls"));
+          log("each field has a list of its own", popup(0).id !== popup(1).id,
+            popup(0).id + " / " + popup(1).id);
+          log("the arrow is on screen and out of the tab order",
+            shown(arrow()) && arrow().tabIndex === -1, arrow().tabIndex);
+          log("the list is closed at rest",
+            !shown(popup()) && field().getAttribute("aria-expanded") === "false");
+
+          // Typing filters, case-insensitively.
+          var typed = roster[0].slice(0, 3).toLowerCase();
+          typeIn(typed);
+          log("typing opens the list", shown(popup()) &&
+            field().getAttribute("aria-expanded") === "true");
+          log("and narrows it to what was typed, ignoring case",
+            rows().length > 0 && rows().length < roster.length &&
+            rows().every(function (n) { return n.toLowerCase().indexOf(typed) !== -1; }),
+            typed + " -> " + rows().length);
+
+          var picked = rows()[0];
+          var row = popup().querySelector('[role="option"]');
+          /* Every module wraps the field in a <label>, and a click on plain
+             content in a label is forwarded to its input. */
+          log("a click on a row is kept from the label around the field",
+            mouse(row, "click") === false);
+          log("and puts that hero in the field", field().value === picked, field().value);
+          log("and on the sheet", stored() === picked, stored());
+          log("and closes the list", !shown(popup()));
+
+          // The point of the change: a hero in the field, and the arrow.
+          arrow().click();
+          log("with a hero in the field, the arrow still offers every hero",
+            shown(popup()) && rows().join("|") === roster.join("|"),
+            rows().length + " of " + roster.length);
+          var current = popup().querySelector(".is-current");
+          log("the hero on the sheet is marked in it",
+            !!current && current.textContent === picked, current && current.textContent);
+          log("and the highlight starts there", activeRow() === current,
+            field().getAttribute("aria-activedescendant"));
+          arrow().click();
+          log("a second click on the arrow closes it", !shown(popup()));
+
+          arrow().click();
+          var at = roster.indexOf(picked);
+          var next = roster[Math.min(at + 1, roster.length - 1)];
+          key("ArrowDown");
+          log("ArrowDown goes on from the hero on the sheet",
+            !!activeRow() && activeRow().textContent === next,
+            activeRow() && activeRow().textContent);
+          log("Enter on a highlighted row is claimed by the list", key("Enter") === false);
+          log("and picks that hero", field().value === next && stored() === next,
+            field().value + " / " + stored());
+          log("and closes the list", !shown(popup()));
+
+          key("ArrowDown");
+          log("ArrowDown on a closed field opens the whole roster",
+            shown(popup()) && rows().length === roster.length, rows().length);
+          log("Escape closes it and goes no further", key("Escape") === false && !shown(popup()));
+          log("without touching the name", field().value === next, field().value);
+          key("ArrowDown", true);
+          log("Alt+ArrowDown opens the whole roster too",
+            shown(popup()) && rows().length === roster.length, rows().length);
+          key("ArrowUp", true);
+          log("and Alt+ArrowUp closes it", !shown(popup()));
+
+          arrow().click();
+          mouse(d.body, "mousedown");
+          log("a press anywhere else closes it", !shown(popup()));
+
+          /* Neither the arrow nor the list may take the focus on a press: a
+             blur would settle the field halfway through a pick, and on a
+             phone a focused input raises the keyboard over the list. */
+          log("pressing the arrow leaves the focus where it is",
+            mouse(arrow(), "mousedown") === false);
+          arrow().click();
+          log("and so does pressing inside the list",
+            mouse(popup(), "mousedown") === false);
+          mouse(d.body, "mousedown");
+
+          typeIn("Zzyzx");
+          log("a name the roster lacks opens no empty box", !shown(popup()));
+          fire(field(), "blur");
+          log("and is still taken as free text", stored() === "Zzyzx", stored());
+
+          /* Entering the field selects the name, so the first key replaces
+             it — and only the entry does: a click in a field already in use
+             places the caret as always. */
+          field().blur();
+          mouse(field(), "mousedown");
+          field().focus();
+          log("entering the field selects the whole name",
+            d.activeElement === field() &&
+            field().selectionStart === 0 && field().selectionEnd === field().value.length,
+            field().selectionStart + ".." + field().selectionEnd);
+          log("and the click that entered does not drop the selection on release",
+            mouse(field(), "mouseup") === false);
+          mouse(field(), "mousedown");
+          log("a click in a field already in use places the caret as always",
+            mouse(field(), "mouseup") === true);
+          finish();
         });
       }
 
@@ -7053,7 +7217,7 @@
         });
       }
 
-      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, help: caseHelp, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
+      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
