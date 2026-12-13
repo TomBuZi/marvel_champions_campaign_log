@@ -16,6 +16,10 @@ var theme = q.get("theme");
 /* "?expert=0" stellt den Bogen auf Standardstufe, wo die verbleibenden
    Lebenspunkte ausgeblendet sind — bei MC10 zusaetzlich die Verpflichtungen. */
 var expert = q.get("expert");
+/* "?news=1" zeigt das Neuigkeiten-Fenster, wie es ein wiederkehrender Besucher
+   sieht. Ohne die Angabe gilt alles als gelesen — sonst stuende das Fenster
+   vor jedem Screenshot eines Bogens. */
+var news = q.get("news");
 
 var logs = {
   mc60: {
@@ -405,5 +409,6 @@ localStorage.setItem("mcclog:logs", JSON.stringify(store));
 localStorage.setItem("mcclog:activeId", log.id);
 localStorage.setItem("mcclog:lang", "de");
 if (theme === "dark" || theme === "light") localStorage.setItem("mcclog:theme", theme);
+if (news !== "1") localStorage.setItem("mcclog:newsSeen", "9999.0.0");
 location.replace("../index.html");
 </script></body></html>

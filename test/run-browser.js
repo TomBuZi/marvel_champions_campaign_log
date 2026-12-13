@@ -35,7 +35,7 @@ const CASES = {
   import: 13, lock: 20, lockconflict: 4, random: 20, randomspread: 3,
   appearance: 19, players: 23, migrate: 13, round: 12, roundlast: 8,
   roundspread: 3, rrs: 25, rrsdialog: 33, rrsprint: 18, rrspools: 14,
-  rrsexpert: 13, expert: 10, mts: 16, mtsexpert: 10, mtsprint: 10, deck: 36, herolist: 33, help: 17,
+  rrsexpert: 13, expert: 10, mts: 16, mtsexpert: 10, mtsprint: 10, deck: 36, herolist: 33, help: 17, news: 27, version: 10,
   mojo: 17, mojoexpert: 11, mojoprint: 11,
   sm: 25, smrep: 21, smexpert: 12, smprint: 12,
   mg: 27, mgrole: 38, mgexpert: 12, mgprint: 16,
@@ -45,7 +45,7 @@ const CASES = {
   aos: 32, aosevidence: 21, aosexpert: 13, aosprint: 13,
   csc: 12, cscexpert: 10, cscprint: 9,
   sl: 45, sldie: 17, slexpert: 12, slprint: 13,
-  pwa: 14, offline: 4,
+  pwa: 19, offline: 4,
 };
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);
 const PORT = Number(process.env.PORT || 8139);

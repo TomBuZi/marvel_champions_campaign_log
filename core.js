@@ -28,6 +28,10 @@
   /* Device-local and deliberately outside the log data: it records this
      device's backups, not anything about the campaign. */
   var STORE_EXPORTED = "mcclog:exported";
+  /* The version of the newest entry of news.js this browser has shown.
+     Device-local for the same reason: it says what was put in front of this
+     browser, and it must never travel with a log. */
+  var STORE_NEWS = "mcclog:newsSeen";
   var EXPORT_REMINDER_DAYS = 14;
   /* Roughly where a share link starts getting truncated by messengers, mail
      clients and QR codes. */
@@ -41,6 +45,7 @@
   var NEW_RUN = "new:";
 
   var W = window.W;
+  var VERSION = window.VERSION;
 
   // ---- Campaign registry ---------------------------------------------------
   var campaigns = [];   // in registration order; index.html decides that order
@@ -486,10 +491,19 @@
     }
   }
 
+  /* The file says which version wrote it, first thing, so a bug report that
+     comes with a file names its version without anybody asking. It goes into
+     the file, not into the stored log or the share link: import rebuilds the
+     envelope in normalizeLog() and drops it, the same way every build from
+     before it existed drops it. Only a log this build cannot read keeps it,
+     because quarantine keeps such a file byte for byte; exported again, the
+     field then names the version writing now. */
   function exportLog() {
     var log = activeLog();
     if (!log) return;
-    var blob = new Blob([JSON.stringify(log, null, 2)], { type: "application/json" });
+    var file = { appVersion: VERSION.app };
+    Object.keys(log).forEach(function (k) { if (k !== "appVersion") file[k] = log[k]; });
+    var blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     var safe = (log.title || "campaign-log").replace(/[^\w\-]+/g, "_").slice(0, 60);
@@ -818,6 +832,7 @@
     updateLangToggle();
     renderLogSelect();
     renderHelpCampaign();
+    renderVersion();
     var reason = activeId ? quarantine[activeId] : null;
     renderNotice(reason);
     document.getElementById("btn-rename").disabled = !!reason;
@@ -864,6 +879,115 @@
     var legal = el("p", "print-disclaimer");
     legal.textContent = d.disclaimer;
     view.appendChild(legal);
+  }
+
+  // ---- Version -------------------------------------------------------------
+  /* The number from version.js, wherever somebody reporting a bug would look:
+     the footer and the end of the help. Rewritten with the language, like
+     everything else that carries a word. */
+  function versionLabel(v) {
+    return tr().versionLabel.replace("%s", v);
+  }
+  function renderVersion() {
+    ["app-version", "help-version"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.textContent = versionLabel(VERSION.app);
+    });
+  }
+
+  // ---- What's new ----------------------------------------------------------
+  /* news.js lists the updates worth telling, newest first, each under the
+     version it arrived with, and this browser remembers the newest version it
+     has been shown.
+
+     Versions are compared, never looked up by position. The marker can name a
+     version this build has never heard of: the installed app, started
+     offline, runs the files it last cached, while the browser beside it has
+     already shown a newer entry. A lookup would miss and show everything over
+     again; the comparison shows nothing older than what was seen. Nor may
+     the marker move back, and from the menu, which shows every entry this
+     build has, it would: so it is only written when the newest entry is
+     above it.
+
+     A marker that is not a version at all — a preview from before versions
+     had numbers wrote a date there — counts as no marker. */
+  function newsEntries() {
+    return Array.isArray(window.NEWS) ? window.NEWS : [];
+  }
+  function newsSeen() {
+    var v;
+    try { v = localStorage.getItem(STORE_NEWS); } catch (e) { v = null; }
+    return VERSION.parse(v) ? v : "";
+  }
+  function markNewsSeen(v) {
+    try { localStorage.setItem(STORE_NEWS, v); } catch (e) { /* quota or private mode */ }
+  }
+
+  /* Written the way the reader says dates. Built in UTC and formatted in UTC,
+     so no time zone can move it a day. */
+  function newsDate(iso) {
+    var p = iso.split("-");
+    var date = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    return date.toLocaleDateString(tr().htmlLang,
+      { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  }
+
+  /* One section per entry, its version and date over its points. Text, never
+     innerHTML, like the campaign help. */
+  function renderNews(entries) {
+    var body = document.getElementById("news-body");
+    body.innerHTML = "";
+    entries.forEach(function (entry) {
+      var section = el("section");
+      var h = el("h3");
+      h.textContent = versionLabel(entry.version) + " · " + newsDate(entry.date);
+      section.appendChild(h);
+      var list = el("ul");
+      (lang === "de" ? entry.de : entry.en).forEach(function (text) {
+        var li = el("li");
+        li.textContent = text;
+        list.appendChild(li);
+      });
+      section.appendChild(list);
+      body.appendChild(section);
+    });
+  }
+
+  /* Marked as seen the moment it opens rather than when it closes: "shown"
+     is the promise, and a page closed with the dialog still up must not ask
+     again and again. */
+  function showNews(entries) {
+    renderNews(entries);
+    document.getElementById("news-dialog").showModal();
+    var newest = newsEntries()[0].version;
+    var seen = newsSeen();
+    if (!seen || VERSION.compare(newest, seen) > 0) markNewsSeen(newest);
+  }
+
+  /* Opens the dialog if this browser has news it has not shown; says whether
+     it did.
+
+     `returning` says whether this browser held logs before the visit began.
+     Somebody who never used the app has nothing to catch up on — to them all
+     of it is new, and the campaign dialog is already asking the one question
+     that matters. They are marked anyway, so that the next update is news to
+     them and the earlier ones never are. A browser that used the app before
+     this dialog existed has logs but no marker, and gets the news. */
+  function maybeShowNews(returning) {
+    var news = newsEntries();
+    if (!news.length) return false;
+    var seen = newsSeen();
+    if (!seen && !returning) { markNewsSeen(news[0].version); return false; }
+    /* No sheet means the campaign dialog has the floor. The news waits for a
+       start that has a sheet behind it, unmarked, instead of stacking a
+       second modal on the first. */
+    if (!activeId) return false;
+    var fresh = news.filter(function (entry) {
+      return !seen || VERSION.compare(entry.version, seen) > 0;
+    });
+    if (!fresh.length) return false;
+    showNews(fresh);
+    return true;
   }
 
   // ---- New-log dialog ------------------------------------------------------
@@ -1081,6 +1205,21 @@
       if (e.target === help) help.close();   // click on the backdrop area
     });
 
+    /* From the menu the news shows every entry there is, read or not:
+       somebody who closed it too fast, or wants to know what came before,
+       has no other way back to it. news.js always holds one (lint.js). */
+    document.getElementById("btn-news").addEventListener("click", function () {
+      showNews(newsEntries());
+    });
+    // The news dialog closes the same three ways: its button, Esc, the backdrop.
+    var news = document.getElementById("news-dialog");
+    document.getElementById("btn-news-close").addEventListener("click", function () {
+      news.close();
+    });
+    news.addEventListener("click", function (e) {
+      if (e.target === news) news.close();
+    });
+
     document.getElementById("btn-lang").addEventListener("click", function () {
       lang = lang === "de" ? "en" : "de";
       saveStorage();
@@ -1110,6 +1249,9 @@
     loadStorage();
     applyTheme();
     requestPersistentStorage();
+    /* Taken before a share link can add a log: following somebody's link into
+       an empty browser is still a first visit. */
+    var returning = Object.keys(logs).length > 0;
 
     // A shared log in the URL fragment: update it if already present (by GUID
     // or name), otherwise import as new (after confirmation).
@@ -1131,12 +1273,20 @@
     bind();
     renderAll();
     /* Nothing stored at all: ask which campaign instead of picking one on the
-       visitor's behalf. Nothing is written until the dialog is answered, and
+       visitor's behalf. No log is written until the dialog is answered, and
        the page behind it stays empty meanwhile — renderCampaign() and
        applyCampaignChrome() both have a branch for having no active log. After
        bind(), because the dialog's own buttons are wired there. */
     if (!activeId) newLog();
-    maybeRemindExport();
+    /* One thing at a time: a toast under a modal sits behind its backdrop,
+       unread, and is gone before the dialog is. So the export reminder waits
+       until the news is closed. */
+    if (maybeShowNews(returning)) {
+      document.getElementById("news-dialog")
+        .addEventListener("close", maybeRemindExport, { once: true });
+    } else {
+      maybeRemindExport();
+    }
   }
 
   if (document.readyState === "loading") {

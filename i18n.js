@@ -124,7 +124,7 @@ window.I18N = {
     helpLangThemeH: "Sprache und Design",
     helpLangThemeP: "Sprache und hell/dunkel stehen im Menü unter „Ansicht“ und bleiben für diesen Browser gespeichert. Ohne eigene Wahl folgt die Sprache dem Browser und das Design der Systemeinstellung. Ein Link kann die Sprache mitbringen: „/de/“ oder „/en/“ am Ende der Adresse — oder „?lang=de“ bzw. „?lang=en“ — stellt sie beim Aufrufen ein und merkt sie sich.",
     helpInstallH: "Als App installieren",
-    helpInstallP: "Die Seite lässt sich wie eine App installieren: mit eigenem Symbol auf dem Startbildschirm, in einem eigenen Fenster ohne Adressleiste, und sie startet auch ohne Netz — dann mit der zuletzt geladenen Fassung. Bietet der Browser das an, steht unten auf der Seite „Als App installieren“; in Chrome für Android geht es auch über das Menü ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“, in Safari auf dem iPhone über Teilen → „Zum Home-Bildschirm“. Die Bögen bleiben dieselben: App und Browser teilen sich auf diesem Gerät den Speicher dieser Adresse. Installiert wird immer die Adresse, unter der die Seite gerade läuft.",
+    helpInstallP: "Die Seite lässt sich wie eine App installieren: mit eigenem Symbol auf dem Startbildschirm, in einem eigenen Fenster ohne Adressleiste, und sie startet auch ohne Netz — dann mit der zuletzt geladenen Fassung. „Als App installieren“ steht im Menü ganz unten, und bietet der Browser die Installation selbst an, auch unten auf der Seite; wo er das nicht tut, führt es hierher. Von Hand geht es in Chrome für Android über das Menü ⋮ → „App installieren“ oder „Zum Startbildschirm hinzufügen“, in Safari auf dem iPhone über Teilen → „Zum Home-Bildschirm“. Auf Android und mit Chrome oder Edge am Computer kommen die Bögen von selbst mit: die App teilt sich den Speicher mit dem Browser, aus dem sie installiert wurde. Auf iPhone und iPad beginnt die App vom Home-Bildschirm dagegen leer, getrennt von Safari, und ein anderer Browser hat auf jedem Gerät ohnehin seinen eigenen Speicher. Dorthin kommt ein Bogen über „Exportieren“ und „Importieren“ oder über „Link teilen“. Installiert wird immer die Adresse, unter der die Seite gerade läuft.",
     helpLegalH: "Rechtliches",
     helpLegalP: "Inoffizielles Fan-Projekt. Wiedergegeben werden nur Namen und die Feldbezeichnungen des Bogens — keine Logos, Illustrationen oder Kartentexte.",
 
@@ -134,6 +134,13 @@ window.I18N = {
     thanksTitle: "Auf Ko-fi einen Kaffee spendieren (öffnet in einem neuen Tab)",
     installApp: "Als App installieren",
     installTitle: "Auf diesem Gerät als App installieren — startet ohne Adressleiste und auch ohne Netz",
+
+    // Das Fenster „Was ist neu“; die Einträge selbst stehen in news.js.
+    menuNews: "Neuigkeiten",
+    newsTitle: "Neu im Logbuch",
+    newsClose: "Alles klar",
+    // Die Nummer selbst kommt aus version.js.
+    versionLabel: "Version %s",
 
     disclaimer: "Dies ist ein inoffizielles, nicht kommerzielles Fan-Projekt. „Marvel Champions: Das Kartenspiel“ sowie alle zugehörigen Szenario-, Karten- und Produktnamen sind urheberrechtlich geschützt durch Fantasy Flight Games / Asmodee; alle Marvel-Charaktere, -Namen und -Logos sind Marken und © MARVEL. Diese Website wird von Fantasy Flight Games, Asmodee und Marvel weder produziert noch unterstützt oder befürwortet und steht in keiner Verbindung zu ihnen. Es werden keine offiziellen Logos, Artworks oder Kartentexte verwendet — die Optik ist lediglich mit eigenen Farben und Schriften nachempfunden.",
   },
@@ -245,7 +252,7 @@ window.I18N = {
     helpLangThemeH: "Language and theme",
     helpLangThemeP: "Language and light/dark live in the menu under “View” and are remembered for this browser. Without an explicit choice the language follows the browser and the theme follows the system setting. A link can carry the language along: “/de/” or “/en/” at the end of the address — or “?lang=de” / “?lang=en” — sets it on arrival and is remembered.",
     helpInstallH: "Installing as an app",
-    helpInstallP: "The page can be installed like an app: with its own icon on the home screen, in a window of its own without an address bar, and it starts without a network too — with the version last loaded. Where the browser offers it, “Install as app” appears at the bottom of the page; in Chrome on Android it is also in the ⋮ menu under “Install app” or “Add to home screen”, in Safari on the iPhone under Share → “Add to Home Screen”. The logs stay the same: on this device the app and the browser share the storage of this address. What gets installed is always the address the page is running at.",
+    helpInstallP: "The page can be installed like an app: with its own icon on the home screen, in a window of its own without an address bar, and it starts without a network too — with the version last loaded. “Install as app” sits at the very bottom of the menu, and where the browser offers installation by itself, at the bottom of the page too; where it does not, it leads here. By hand, Chrome on Android has it in its ⋮ menu under “Install app” or “Add to home screen”, Safari on the iPhone under Share → “Add to Home Screen”. On Android, and with Chrome or Edge on a computer, the logs come along by themselves: the app shares its storage with the browser it was installed from. On an iPhone or iPad, though, the app on the home screen starts empty, separate from Safari, and on any device another browser keeps a storage of its own anyway. A log gets there by “Export” and “Import”, or by “Share link”. What gets installed is always the address the page is running at.",
     helpLegalH: "Legal",
     helpLegalP: "Unofficial fan project. Only names and the field labels of the sheet are reproduced — no logos, artwork or card text.",
 
@@ -255,6 +262,13 @@ window.I18N = {
     thanksTitle: "Buy a coffee on Ko-fi (opens in a new tab)",
     installApp: "Install as app",
     installTitle: "Install on this device as an app — starts without an address bar, and without a network too",
+
+    // The "what's new" dialog; the entries themselves live in news.js.
+    menuNews: "What’s new",
+    newsTitle: "New in the log",
+    newsClose: "Got it",
+    // The number itself comes from version.js.
+    versionLabel: "Version %s",
 
     disclaimer: "This is an unofficial, non-commercial fan project. “Marvel Champions: The Card Game” and all associated scenario, card and product names are copyrighted by Fantasy Flight Games / Asmodee; all Marvel characters, names and logos are trademarks of and © MARVEL. This website is not produced, endorsed or supported by, nor affiliated with, Fantasy Flight Games, Asmodee or Marvel. No official logos, artwork or card text are used — the look is evoked with our own colours and typography only.",
   },
