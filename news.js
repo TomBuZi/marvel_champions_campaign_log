@@ -18,6 +18,18 @@
    Loaded as a plain script (no ES module) so the app also works via file://. */
 window.NEWS = [
   {
+    version: "1.1.0",
+    date: "2026-12-13",
+    de: [
+      "„Design“ im Menü hat jetzt drei Stufen: wie das System, hell und dunkel. „Wie das System“ wechselt mit deinem Gerät — auf dem Handy wird das Logbuch also abends dunkel und morgens wieder hell.",
+      "Wer früher einmal auf hell oder dunkel umgeschaltet hat, behält das. Zurück zu „wie das System“ geht es im Menü unter „Ansicht“.",
+    ],
+    en: [
+      "“Theme” in the menu now has three settings: match the system, light and dark. “Match the system” changes along with your device — on a phone, the log turns dark in the evening and light again in the morning.",
+      "If you switched to light or dark before, that choice stays. Back to “match the system” is in the menu under “View”.",
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-13",
     de: [

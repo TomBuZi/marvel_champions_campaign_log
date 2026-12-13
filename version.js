@@ -22,7 +22,7 @@
 (function (global) {
   "use strict";
 
-  var APP = "1.0.0";
+  var APP = "1.1.0";
 
   /* [major, minor, patch], or null for anything that is not exactly that —
      no "v", no missing part, no leading zero. */
