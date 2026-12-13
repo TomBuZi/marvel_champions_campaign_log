@@ -421,7 +421,13 @@ hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ d
 * Das Symbol ist `icons/icon.svg`; die PNGs erzeugt `python
   tools/render-icons.py`. Nie eine PNG von Hand ändern — und in den Kommentaren
   des SVG keinen doppelten Bindestrich, XML verbietet ihn dort, und ein
-  Favicon wird als XML gelesen.
+  Favicon wird als XML gelesen. Das „MC“ auf der Klemme ist **kein `<text>`**,
+  sondern der Umriss der Buchstaben aus `fonts/Exo2-Italic.latin.woff2`: ein SVG
+  als Bild oder Favicon lädt keine Webschrift, und der Renderer hinter
+  `render-icons.py` kennt Exo 2 nicht — ein Textelement käme in irgendeiner
+  Systemschrift heraus. Soll sich der Schriftzug ändern, wird der Umriss neu aus
+  der Schrift erzeugt (fontTools; für WOFF2 braucht es dort einen
+  Brotli-Decoder), nicht von Hand nachgezeichnet.
 
 ## Fallstricke, die schon Zeit gekostet haben
 
