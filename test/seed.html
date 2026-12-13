@@ -50,21 +50,22 @@ var logs = {
     state: {
       expert: true,
       players: [
-        /* Daredevil, und sein Schuetzling-Kaestchen bleibt absichtlich leer:
-           der Screenshot soll den Hinweis unter den Kaestchen zeigen. Dazu ein
-           verknuepftes Deck, damit der Chip im Screenshot steht. */
+        /* Daredevil, und sein Schuetzling ist absichtlich NICHT gespeichert:
+           der Screenshot soll den Strich zeigen, der aus der Identitaet folgt,
+           samt Sperre und Hinweis. Dazu ein verknuepftes Deck, damit der Chip
+           im Screenshot steht. */
         { hero: "Daredevil", hp: 7, deck: "1213577",
           boon1: "Enhanced Reflexes", boon2: "Combat Training",
           overpowering: { s1: true, s2: false } },
         /* Nur #1 gefuellt: die Nummer ist Teil der Eintragung. */
         { hero: "Iron Fist", hp: 10, boon1: "Skilled Investigator", boon2: "",
           overpowering: { s1: false, s2: true } },
-        /* Drei Spieler, damit drei der vier Toene im Bild sind, die vierte
-           Zeile aber nicht erfunden wird. */
+        /* Drei Spieler: eine vierte Zeile wird nicht erfunden. */
         { hero: "Luke Cage", hp: 9, boon1: "", boon2: "",
           overpowering: { s1: true, s2: true } }
       ],
-      /* Gemischt gesetzt: gesetzte und leere Kaestchen im selben Bild. */
+      /* Gemischt: ein von Hand gestrichener Name (Archpriestess), einer aus
+         der Identitaet (Daredevil) und offene im selben Bild. */
       proteges: { archpriestess: true, elektra: false, gorgon: false,
         daredevil: false, "lady-bullseye": false, "white-tiger": false }
     }

@@ -3008,47 +3008,61 @@
           log("and the buttons are grouped under the panel heading",
             d.querySelector("[data-section=proteges] [role=group]").getAttribute("aria-labelledby") ===
               d.querySelector("[data-section=proteges] h2").id);
-          log("no hint while no identity asks for one",
+          log("no note while no identity strikes anything",
             !shown(note()), note().textContent);
           log("and no name struck on a fresh sheet",
             ["archpriestess", "daredevil", "lady-bullseye", "elektra", "white-tiger", "gorgon"]
               .every(function (k) { return !struck(k); }));
+          log("and every name can be pressed",
+            Array.prototype.every.call(d.querySelectorAll("[data-section=proteges] .flag"),
+              function (n) { return n.disabled === false; }));
 
+          /* Scenario 1's setup, drawn: an identity that carries a protégé's
+             name strikes that protégé and holds it struck. */
           var hero = cards()[0].querySelector(".text-input");
           hero.value = "Daredevil";
           fire(hero, "input");
-          log("a Daredevil identity raises the hint",
+          log("a Daredevil identity strikes Daredevil",
+            pressed("daredevil") && struck("daredevil"));
+          log("and locks it, with the reason on the button",
+            flag("daredevil").disabled === true && /Daredevil/.test(flag("daredevil").title),
+            flag("daredevil").title);
+          log("and in the note under the names",
             shown(note()) && /Daredevil/.test(note().textContent), note().textContent);
-          log("and marks that one name", flag("daredevil").classList.contains("is-pending") &&
-            !flag("elektra").classList.contains("is-pending"));
-          /* A hint, not a lock and not an automatic strike: the name is still
-             the player's to strike. */
-          log("the name stays unstruck and operable",
-            !pressed("daredevil") && !struck("daredevil") && flag("daredevil").disabled === false);
+          log("Elektra is left alone",
+            !pressed("elektra") && !struck("elektra") && flag("elektra").disabled === false);
+          flag("daredevil").click();
+          log("a click on the locked name changes nothing",
+            pressed("daredevil") && struck("daredevil"));
+          /* Read off the computed style: the lock has to LOOK like every other
+             lock in the app, not merely be disabled. */
+          log("the lock is drawn with the app's lock idiom",
+            w.getComputedStyle(flag("daredevil")).borderTopStyle === "dashed" &&
+            w.getComputedStyle(flag("elektra")).borderTopStyle !== "dashed");
 
           d.querySelector(".btn-add").click();
           log("a second player adds a second grid row",
             cards().length === 2 && rows().length === 2, cards().length + "/" + rows().length);
-          log("and the hint survives the re-render",
+          log("and the derived strike survives the re-render",
+            pressed("daredevil") && struck("daredevil") && flag("daredevil").disabled === true &&
             /Daredevil/.test(note().textContent), note().textContent);
           var hero2 = cards()[1].querySelector(".text-input");
           hero2.value = "elektra";
           fire(hero2, "input");
-          log("an Elektra identity joins it, matched without regard to case",
+          log("an Elektra identity strikes hers too, matched without regard to case",
+            pressed("elektra") && struck("elektra") &&
             /Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
             note().textContent);
 
-          var ddLive = flag("daredevil");
-          ddLive.click();
-          log("pressing Daredevil takes it out of the hint",
-            !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
-            note().textContent);
-          log("and out of the marking", !flag("daredevil").classList.contains("is-pending"));
-          log("and strikes its name out, Elektra's stays clear",
-            pressed("daredevil") && struck("daredevil") && !pressed("elektra") && !struck("elektra"));
+          var gLive = flag("gorgon");
+          gLive.click();
+          log("pressing Gorgon strikes it by hand",
+            pressed("gorgon") && struck("gorgon") && gLive.disabled === false);
           /* In place, not by re-rendering: a new button would mean the focus
              left the one just pressed. */
-          log("without re-rendering the button", flag("daredevil") === ddLive);
+          log("without re-rendering the button", flag("gorgon") === gLive);
+          log("and the note claims no reason for it", !/Gorgon/.test(note().textContent),
+            note().textContent);
 
           /* Row 2, scenario 1 and row 1, scenario 2 — so that removing player 1
              afterwards shows whether the answers travel with their player. */
@@ -3062,35 +3076,33 @@
           d.querySelector(".btn-add").click();
           d.querySelector(".btn-add").click();
           log("four players, four grid rows", rows().length === 4, rows().length);
-          log("the strike survives the re-render", pressed("daredevil") && struck("daredevil"));
-          flag("elektra").click();
-          log("pressing Elektra strikes hers too", pressed("elektra") && struck("elektra"));
-          flag("elektra").click();
-          log("and a second press takes the strike off again, the hint back on",
-            !pressed("elektra") && !struck("elektra") && /Elektra/.test(note().textContent),
-            note().textContent);
+          log("the hand-set strike survives the re-render", pressed("gorgon") && struck("gorgon"));
+          flag("lady-bullseye").click();
+          log("pressing Lady Bullseye strikes hers",
+            pressed("lady-bullseye") && struck("lady-bullseye"));
+          flag("lady-bullseye").click();
+          log("and a second press takes the strike off again",
+            !pressed("lady-bullseye") && !struck("lady-bullseye"));
           var cellTrouble = cellsAreCells(w, d);
           log("every grid cell is still a table cell", cellTrouble === null, cellTrouble);
 
-          /* One colour per player, and the grid row wears the same one as the
-             card. Compared, not named: a retuned tint must not break this, a
-             tint that stops being applied must. */
+          /* The paper tints each player; the app deliberately does not, and
+             keeps to the campaign's palette like every other sheet. Guarded,
+             because "the sheet has them" is the obvious reason somebody would
+             bring the tints back. */
           var rowBgs = Array.prototype.map.call(rows(), function (r) {
             return w.getComputedStyle(r).backgroundColor;
           });
-          log("the four grid rows wear four different colours",
-            new Set(rowBgs).size === 4, rowBgs.join(" | "));
-          log("and each card ends on its row's colour",
-            Array.prototype.every.call(cards(), function (c, i) {
-              return w.getComputedStyle(c).backgroundImage.indexOf(rowBgs[i]) !== -1;
-            }), Array.prototype.map.call(cards(), function (c) {
-              return w.getComputedStyle(c).backgroundImage;
-            }).join(" | "));
-          log("the ink reads on every row's tint",
-            Array.prototype.every.call(rows(), function (r) {
-              var cs = w.getComputedStyle(r);
-              return contrast(cs.color, cs.backgroundColor) >= 4.5;
-            }));
+          /* Two values are the zebra stripe every .sheet-table draws; four
+             would be a colour per player. */
+          log("the grid rows wear the table's stripes, no per-player tints",
+            new Set(rowBgs).size <= 2 && rowBgs[0] === rowBgs[2] && rowBgs[1] === rowBgs[3],
+            rowBgs.join(" | "));
+          var cardBgs = Array.prototype.map.call(cards(), function (c) {
+            var cs = w.getComputedStyle(c);
+            return cs.backgroundColor + " " + cs.backgroundImage;
+          });
+          log("and so do the player cards", new Set(cardBgs).size === 1, cardBgs.join(" | "));
 
           /* Remove player 1: player 2 moves up, and the box ticked in ITS row
              has to come along rather than stay at position 2. */
@@ -3099,8 +3111,27 @@
           log("the moved-up player's box moved with them",
             rows()[0].querySelectorAll(".sheet-check")[0].checked === true &&
             rows()[0].querySelectorAll(".sheet-check")[1].checked === false);
-          log("and the hint lost the Daredevil it no longer has a reason for",
-            !/Daredevil/.test(note().textContent), note().textContent);
+          log("Daredevil's strike went with the identity that caused it",
+            !pressed("daredevil") && !struck("daredevil") && flag("daredevil").disabled === false &&
+            !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
+            note().textContent);
+
+          /* Struck by hand first, then by an identity as well, then the
+             identity changes: the hand-set strike stays, the derived one on
+             Elektra goes. */
+          flag("daredevil").click();
+          var hero1 = cards()[0].querySelector(".text-input");
+          hero1.value = "Daredevil";
+          fire(hero1, "input");
+          log("an identity can lock a name that was already struck by hand",
+            pressed("daredevil") && flag("daredevil").disabled === true &&
+            !pressed("elektra"), note().textContent);
+          hero1.value = "Iron Fist";
+          fire(hero1, "input");
+          log("and when it goes, the hand-set strike stays and unlocks",
+            pressed("daredevil") && struck("daredevil") && flag("daredevil").disabled === false);
+          log("the note is gone with the last identity behind it",
+            !shown(note()) && !pressed("elektra"), note().textContent);
 
           w.dispatchEvent(new w.Event("pagehide"));
           setTimeout(function () {
@@ -3108,15 +3139,17 @@
             var id = Object.keys(all)[0];
             var st = all[id].state;
             log("the grid row was stored on the player",
-              st.players[0].hero === "elektra" &&
+              st.players[0].hero === "Iron Fist" &&
               st.players[0].overpowering.s1 === true && st.players[0].overpowering.s2 === false,
               JSON.stringify(st.players[0]));
-            log("the protégés were stored by key, Daredevil alone ticked",
-              st.proteges.daredevil === true && st.proteges.elektra === false &&
-              st.proteges.archpriestess === false && st.proteges.gorgon === false,
+            log("the protégés were stored by key, only the hand-set ones",
+              st.proteges.daredevil === true && st.proteges.gorgon === true &&
+              st.proteges.elektra === false && st.proteges["lady-bullseye"] === false &&
+              st.proteges.archpriestess === false && st.proteges["white-tiger"] === false,
               JSON.stringify(st.proteges));
-            log("and the identity ticked nothing of its own accord",
-              Object.keys(st.proteges).filter(function (k) { return st.proteges[k]; }).length === 1);
+            log("and no identity stored a strike of its own accord",
+              Object.keys(st.proteges).filter(function (k) { return st.proteges[k]; }).length === 2,
+              JSON.stringify(st.proteges));
             finish();
           }, 500);
         });
@@ -3184,7 +3217,10 @@
           { hero: "Elektra", hp: 6, boon1: "Skilled Investigator",
             overpowering: { s1: false, s2: true } },
         ];
-        seeded.state.proteges = { daredevil: true, elektra: true, "white-tiger": true };
+        /* Only White Tiger is stored. Daredevil and Elektra are struck by the
+           two identities above, and the printout has to strike them all the
+           same: paper shows what the screen shows. */
+        seeded.state.proteges = { "white-tiger": true };
         seed({ sl1: seeded }, "sl1");
         boot("", function (frame, w, d) {
           f0 = w;
@@ -3209,7 +3245,7 @@
           log("print gives each player a grid line with both scenarios",
             /S1: \[x\] Szenario 1 · \[ \] Szenario 2/.test(text) &&
             /S2: \[ \] Szenario 1 · \[x\] Szenario 2/.test(text), text);
-          log("print ticks the removed protégés",
+          log("print ticks the removed protégés, the identities' ones included",
             /\[x\] Daredevil/.test(text) && /\[x\] Elektra/.test(text) &&
             /\[x\] White Tiger/.test(text));
           log("and leaves the others unticked",
@@ -5129,11 +5165,37 @@
              mission still available, every minion still available. */
           log("a fresh sheet has nothing ticked",
             Array.prototype.every.call(
-              at('[data-section="missions"] .sheet-check, [data-section="overseers"] .sheet-check'),
-              function (b) { return b.checked === false; }));
+              at('[data-section="missions"] .sheet-check'),
+              function (b) { return b.checked === false; }) &&
+            Array.prototype.every.call(
+              at('[data-section="overseers"] .flag'),
+              function (b) { return b.getAttribute("aria-pressed") === "false"; }));
           log("and no name struck",
             at('[data-section="missions"] tbody tr.is-struck').length === 0 &&
-            at('[data-section="overseers"] .flag.is-struck').length === 0);
+            Array.prototype.every.call(at('[data-section="overseers"] .flag > span'),
+              function (n) { return w.getComputedStyle(n).textDecorationLine.indexOf("line-through") === -1; }));
+
+          /* The minions are their own names: toggle buttons with no box, the
+             state in aria-pressed, which is what the stylesheet strikes on.
+             MC65's shape. */
+          log("the minions carry no checkboxes",
+            at('[data-section="overseers"] input[type=checkbox]').length === 0);
+          log("each minion is a toggle button",
+            Array.prototype.every.call(flags, function (f) {
+              return f.tagName === "BUTTON" && f.type === "button" && f.hasAttribute("aria-pressed");
+            }));
+          log("grouped under the footer's heading",
+            app.querySelector('[data-section="overseers"] [role=group]').getAttribute("aria-labelledby") ===
+              app.querySelector('[data-section="overseers"] h2').id);
+          var minion = flags[0];
+          minion.click();
+          log("pressing a minion strikes its name, in place",
+            minion.getAttribute("aria-pressed") === "true" && minion.isConnected &&
+            w.getComputedStyle(minion.querySelector("span")).textDecorationLine.indexOf("line-through") !== -1);
+          minion.click();
+          log("and a second press takes the strike back",
+            minion.getAttribute("aria-pressed") === "false" &&
+            w.getComputedStyle(minion.querySelector("span")).textDecorationLine.indexOf("line-through") === -1);
 
           /* The rule itself, derived instead of written out: a name is tagged as
              English exactly when it is the SAME string in both languages. Read
@@ -5165,7 +5227,7 @@
              be looked up again. */
           var row0 = app.querySelectorAll('[data-section="missions"] tbody tr')[0];
           tick(row0.querySelectorAll(".sheet-check")[0]);
-          tick(app.querySelectorAll('[data-section="overseers"] .sheet-check')[2]);
+          app.querySelectorAll('[data-section="overseers"] .flag')[2].click();
 
           w.dispatchEvent(new w.Event("pagehide"));
           setTimeout(function () {
@@ -5418,9 +5480,7 @@
             Array.prototype.filter.call(ovLines, function (l) {
               return !!l.querySelector(".struck");
             }).length ===
-            Array.prototype.filter.call(
-              app.querySelectorAll('[data-section="overseers"] .sheet-check'),
-              function (b) { return b.checked; }).length,
+            app.querySelectorAll('[data-section="overseers"] .flag[aria-pressed="true"]').length,
             ovLines.length);
 
           /* Never printed: that a box is closed, and the wording of any lock. */

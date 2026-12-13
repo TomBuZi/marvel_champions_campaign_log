@@ -11,7 +11,8 @@
      * four player blocks — identity, remaining hit points, and two numbered
        lines for a support or upgrade;
      * a grid asking "Was your Creeping Corruption OVERPOWERING?": rows P1 to
-       P4 (S1 to S4 in German), each tinted in its player block's colour,
+       P4 (S1 to S4 in German), each tinted in its player block's colour
+       (the app does not reproduce those tints, see styles.css),
        against two columns, scenario 1 "Shadows in the Night" and scenario 2
        "Shadow Labyrinth";
      * six named boxes, "Dark Protégés removed from the Campaign" (drawn here
@@ -37,14 +38,21 @@
 
    DAREDEVIL AND ELEKTRA. Scenario 1's setup reads: "If Daredevil's name or
    Elektra's name is recorded for this campaign, check off the villain with
-   that name." That is a consequence of an identity, so the app can see it —
-   and it is a HINT, not a lock and not an automatic tick. A lock can only stop
-   a box from being ticked, which is the wrong direction; ticking it for the
-   player would store something derived from a free-text field that may still
-   be half typed. So when an identity matches and the name is not yet struck,
-   a note under the names says which one the setup wants checked. Derived on
-   every paint, nothing stored. That is the line MC32 draws between a lock and
-   a hint, from the other side.
+   that name." That is a consequence of an identity, so the app draws it: while
+   a player's identity carries the name, that protégé is struck, and its button
+   is locked pressed, with a note under the names that says why. The rule
+   leaves no case in which the protégé stays, so there is nothing to undo
+   there; the way out is the identity field.
+
+   DERIVED, NOT STORED. The strike is worked out on every paint and never
+   written into `proteges`. Storing it would store something derived from a
+   free-text field that may still be half typed or later changed — a player who
+   types "Daredevil" and then settles on another hero would be left with a
+   protégé removed for no reason. So the record keeps only what was set by
+   hand; a hand-set strike outlives the identity, a derived one goes with it.
+   The printout prints the same union the screen shows. (The first version of
+   this was a mere hint with a red ring and no strike; the strike says what the
+   rule does, the ring only said "look here".)
 
    NO CARD TABLE. Both printed editions name the six protégés, and both name
    them in English, so there is no `de: null` here and nothing waiting for a
@@ -198,19 +206,20 @@
     return null;
   }
 
-  /* The protégés scenario 1's setup wants checked and that are not yet: a
-     player's identity carries the name, and the name is not struck. Compared
-     trimmed and case-insensitively, the way startingHealth() matches a typed
-     name — both editions print these two names identically, so there is no
-     second spelling to try. */
-  function pendingProteges(state) {
+  /* The protégés scenario 1's setup strikes because a player's identity
+     carries the name — whether or not they are also struck by hand, because
+     the lock and the note have to say why even then. Compared trimmed and
+     case-insensitively, the way startingHealth() matches a typed name — both
+     editions print these two names identically, so there is no second
+     spelling to try. DOM-free, so screen and printout share it. */
+  function derivedProteges(state) {
     var names = {};
     state.players.forEach(function (p) {
       var key = p.hero.trim().toLowerCase();
       if (key) names[key] = true;
     });
     return PROTEGES.filter(function (pr) {
-      return pr.identity && !state.proteges[pr.key] && names[pr.name.toLowerCase()];
+      return pr.identity && names[pr.name.toLowerCase()];
     });
   }
 
@@ -240,9 +249,9 @@
     var t = ctx.t, lang = ctx.lang, state = ctx.state;
 
     /* Called from the identity fields as well as from the protégé buttons, so
-       it is made here and handed down: whichever side changes, the note
-       follows. */
-    function paintHint() { paintProtegeHint(t, state); }
+       it is made here and handed down: whichever side changes, the strikes and
+       the note follow. */
+    function paintHint() { paintProteges(t, state); }
 
     root.appendChild(renderPlayers(t, lang, state, ctx, paintHint));
 
@@ -287,9 +296,7 @@
 
     var tbody = W.el("tbody");
     state.players.forEach(function (player, i) {
-      /* data-player drives the row tint in styles.css, so it matches the
-         player card above it the way the printed bands match the blocks. */
-      var tr = W.el("tr", null, { "data-player": String(i + 1) });
+      var tr = W.el("tr");
       var who = t("playerRow", String(i + 1));
       var rowHead = W.el("th", null, { scope: "row", title: who });
       rowHead.textContent = t("rowPlayer", String(i + 1));
@@ -330,47 +337,57 @@
          still one boolean per printed box, and the printout keeps its [x].
          aria-pressed carries the state, and the stylesheet strikes on that
          attribute, so the look cannot drift from what a screen reader hears.
-         Toggled in place rather than by re-rendering, so the focus stays on
+         The state is painted by paintProteges(), the same for the first paint
+         and every later one, because it depends on the identities as well.
+         Painted in place rather than by re-rendering, so the focus stays on
          the button just pressed. */
       var flag = W.el("button", "flag flag-toggle", {
         type: "button",
         "data-protege": pr.key,
-        "aria-pressed": state.proteges[pr.key] ? "true" : "false",
       });
       /* The names stay English in both editions, as the villains do in MC60,
          so they carry the tag in either language. */
       var text = W.el("span", null, { lang: "en" });
       text.textContent = pr.name;
       flag.appendChild(text);
+      /* Only the hand-set value is flipped; a derived strike locks the button,
+         so this never runs against one. */
       flag.addEventListener("click", function () {
-        var next = !state.proteges[pr.key];
-        state.proteges[pr.key] = next;
+        state.proteges[pr.key] = !state.proteges[pr.key];
         ctx.save();
-        flag.setAttribute("aria-pressed", next ? "true" : "false");
         paintHint();
       });
       row.appendChild(flag);
     });
     section.appendChild(row);
-    /* Says which name the setup wants struck, in the open rather than only in
-       a tooltip. Empty — and therefore not drawn — while nothing is pending. */
+    /* Says why a name is struck and cannot be released, in the open rather
+       than only in a tooltip. Empty — and therefore not drawn — while no
+       identity strikes anything. */
     section.appendChild(W.el("p", "lock-note sl-hint", { role: "status" }));
     return section;
   }
 
   /* Rewritten in place rather than by re-rendering, which would take the focus
-     out of the identity field being typed in. */
-  function paintProtegeHint(t, state) {
-    var note = document.querySelector(".sl-hint");
-    if (!note) return;
-    var pending = pendingProteges(state);
-    note.textContent = pending.length
-      ? t("protegeHint", pending.map(function (pr) { return pr.name; }).join(", "))
-      : "";
+     out of the identity field being typed in. A derived strike is a lock in
+     the app's usual sense — disabled, dashed, its reason in the title and in
+     the note — and one-sided: it can only hold a name struck, never stop one
+     from being struck by hand. */
+  function paintProteges(t, state) {
+    var derived = derivedProteges(state);
     PROTEGES.forEach(function (pr) {
       var flag = document.querySelector('[data-protege="' + pr.key + '"]');
-      if (flag) flag.classList.toggle("is-pending", pending.indexOf(pr) !== -1);
+      if (!flag) return;
+      var locked = derived.indexOf(pr) !== -1;
+      flag.setAttribute("aria-pressed", (state.proteges[pr.key] || locked) ? "true" : "false");
+      flag.disabled = locked;
+      flag.title = locked ? t("protegeHint", pr.name) : "";
     });
+    var note = document.querySelector(".sl-hint");
+    if (note) {
+      note.textContent = derived.length
+        ? t("protegeHint", derived.map(function (pr) { return pr.name; }).join(", "))
+        : "";
+    }
   }
 
   function renderPlayers(t, lang, state, ctx, paintHint) {
@@ -423,8 +440,6 @@
     })));
 
     state.players.forEach(function (player, i) {
-      /* data-player also picks the card's tint — the four blocks on this sheet
-         are four colours, and the grid rows below repeat them. */
       var card = W.el("div", "player-card", { "data-player": String(i + 1) });
       var caption = t("playerRow", String(i + 1));
 
@@ -583,10 +598,12 @@
 
     /* Every protégé on its own line, removed or not: the ones still in the
        campaign are what the later setups draw from. A removed one is struck on
-       paper too, as it is on screen. */
+       paper too, as it is on screen — by hand or by an identity, the same
+       union the screen draws. */
+    var derived = derivedProteges(state);
     var proteges = printSection(root, t("secProteges"));
     PROTEGES.forEach(function (pr) {
-      var on = state.proteges[pr.key];
+      var on = state.proteges[pr.key] || derived.indexOf(pr) !== -1;
       var line = W.el("p", "print-line");
       line.appendChild(document.createTextNode(on ? "[x] " : "[ ] "));
       var name = W.el("span", on ? "struck" : null, { lang: "en" });
@@ -631,12 +648,12 @@
     helpDe: [
       "„Vorteil/Upgrade #1“ ist die Karte, die nach dem Sieg in Szenario 1 notiert wurde, „#2“ die nach Szenario 2 — infrage kommt ein Vorteil oder Upgrade mit Kosten von 2 oder weniger, aber keine Karte ohne Kosten. Der Aufbau von Szenario 2 bringt #1 wieder ins Spiel, der von Szenario 3 beide, und jede so ins Spiel gebrachte Karte kostet 1 Korruptionsmarker auf der Schleichenden Korruption.",
       "Das Gitter „Überwältigend“ hat eine Zeile je Spieler, und die Zeile gehört zum Spieler: wird er entfernt, geht sie mit. Der Aufbau von Szenario 2 liest die Spalte Szenario 1 — wer dort angekreuzt hat, legt 1 Korruptionsmarker. Der Aufbau von Szenario 3 zählt beide Spalten, 1 Marker je Kreuz.",
-      "Die Dunklen Schützlinge sind Schalter: ein Klick auf den Namen streicht ihn durch, der Schützling ist dann aus der Kampagne entfernt — das ist das Kreuz, das der Bogen an dieser Stelle verlangt. Ein zweiter Klick nimmt es zurück. Der Aufbau von Szenario 1 streicht Daredevil oder Elektra, wenn ein Spieler diese Identität gewählt hat — steht der Name in einer Identität und ist er noch nicht durchgestrichen, sagt ein Hinweis unter den Namen, welcher gemeint ist. Durchgestrichen wird von Hand, gesperrt wird nichts. Der Sieg in Szenario 1 streicht außerdem den Schützling, der in diesem Szenario Schurke war.",
+      "Die Dunklen Schützlinge sind Schalter: ein Klick auf den Namen streicht ihn durch, der Schützling ist dann aus der Kampagne entfernt — das ist das Kreuz, das der Bogen an dieser Stelle verlangt. Ein zweiter Klick nimmt es zurück. Der Aufbau von Szenario 1 streicht Daredevil oder Elektra, wenn ein Spieler diese Identität gewählt hat, und das übernimmt der Bogen: steht der Name in einer Identität, ist der Schützling durchgestrichen und bleibt es, solange die Identität bleibt. Gespeichert wird dieser Strich nicht — wird die Identität geändert, ist er wieder weg, außer er war vorher schon von Hand gesetzt. Der Sieg in Szenario 1 streicht außerdem den Schützling, der in diesem Szenario Schurke war.",
     ],
     helpEn: [
       "“Support / Upgrade #1” is the card recorded after winning scenario 1 and “#2” the one after scenario 2 — a support or upgrade with a cost of 2 or less, never a card without a cost. Scenario 2's setup brings #1 back into play and scenario 3's brings back both, and every card put into play that way costs 1 corruption counter on the Creeping Corruption.",
       "The “Overpowering” grid has one row per player, and the row belongs to the player: remove them and it goes too. Scenario 2's setup reads the scenario 1 column — a checked player places 1 corruption counter. Scenario 3's setup counts both columns, 1 counter per check.",
-      "The Dark Protégés are switches: a click on a name strikes it out, and that protégé is removed from the campaign — the check the sheet asks for at that spot. A second click takes it back. Scenario 1's setup strikes Daredevil or Elektra when a player has chosen that identity — if an identity carries the name and it is not struck yet, a note under the names says which one is meant. The striking is done by hand; nothing is locked. Scenario 1's victory also strikes the protégé who was the villain in that scenario.",
+      "The Dark Protégés are switches: a click on a name strikes it out, and that protégé is removed from the campaign — the check the sheet asks for at that spot. A second click takes it back. Scenario 1's setup strikes Daredevil or Elektra when a player has chosen that identity, and the sheet does that for you: while an identity carries the name, the protégé is struck and stays struck. That strike is not stored — change the identity and it is gone again, unless it had been set by hand before. Scenario 1's victory also strikes the protégé who was the villain in that scenario.",
     ],
 
     /* Deutsche Feldnamen: wörtlich vom gedruckten deutschen Bogen auf der
@@ -682,7 +699,7 @@
 
         /* "%s" = die Namen, kommagetrennt. Nicht gedruckt, sondern die App
            selbst — der Wortlaut lehnt sich an den Aufbau von Szenario 1 an. */
-        protegeHint: "Laut Aufbau von Szenario 1 durchzustreichen, weil ein Spieler diese Identität gewählt hat: %s",
+        protegeHint: "Durchgestrichen, weil ein Spieler diese Identität gewählt hat (Aufbau von Szenario 1): %s",
       },
       en: {
         secPlayers: "Player Information",
@@ -713,7 +730,7 @@
         colScenario2: "Scenario 2",
         subScenario2: "Shadow Labyrinth",
 
-        protegeHint: "Scenario 1's setup strikes these out, because a player has chosen that identity: %s",
+        protegeHint: "Struck out because a player has chosen that identity (scenario 1's setup): %s",
       },
     },
   });
