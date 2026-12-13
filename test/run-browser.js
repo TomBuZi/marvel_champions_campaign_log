@@ -44,7 +44,7 @@ const CASES = {
   gmw: 27, gmwmarket: 30, gmwunits: 23, gmwexpert: 15, gmwprint: 16,
   aos: 32, aosevidence: 21, aosexpert: 13, aosprint: 13,
   csc: 12, cscexpert: 10, cscprint: 9,
-  sl: 45, slexpert: 12, slprint: 13,
+  sl: 45, sldie: 17, slexpert: 12, slprint: 13,
   pwa: 14, offline: 4,
 };
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);

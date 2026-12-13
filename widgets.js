@@ -626,6 +626,55 @@
     return items[Math.floor(Math.random() * items.length)];
   }
 
+  // ---- Confirmation dialog ------------------------------------------------
+  /* A modal question with one way forward and one way back, for a result the
+     app proposes and the player accepts — so far a die's draw that would
+     strike a name. cfg:
+       { title, body: Node, confirmLabel, cancelLabel, onConfirm() }
+
+     Built per question and removed when it closes, so no markup waits in
+     index.html for a campaign that may never be open. A native <dialog>, for
+     what it does without a line here: showModal() keeps the focus inside, Esc
+     is its "cancel", and on closing the focus goes back to whatever opened it.
+
+     The confirm button takes the focus: the question is asked because the
+     answer is usually yes, and nothing a caller confirms here is beyond a
+     click to undo. A caller that ever needs a riskier question needs a
+     different default, not this one with a flag. */
+  var dialogSeq = 0;
+
+  function confirmDialog(cfg) {
+    var n = ++dialogSeq;
+    var dlg = el("dialog", "dialog confirm-dialog", {
+      "aria-labelledby": "confirm-title-" + n, "aria-describedby": "confirm-body-" + n,
+    });
+    var title = el("h2", null, { id: "confirm-title-" + n });
+    title.textContent = cfg.title;
+    var body = el("div", "confirm-body", { id: "confirm-body-" + n });
+    body.appendChild(cfg.body);
+    var actions = el("div", "dialog-actions");
+    var no = el("button", "btn", { type: "button" });
+    no.textContent = cfg.cancelLabel;
+    var yes = el("button", "btn btn-primary", { type: "button", autofocus: "" });
+    yes.textContent = cfg.confirmLabel;
+    no.addEventListener("click", function () { dlg.close(); });
+    yes.addEventListener("click", function () {
+      dlg.close();
+      cfg.onConfirm();
+    });
+    dlg.addEventListener("close", function () {
+      if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+    });
+    actions.appendChild(no);
+    actions.appendChild(yes);
+    dlg.appendChild(title);
+    dlg.appendChild(body);
+    dlg.appendChild(actions);
+    document.body.appendChild(dlg);
+    dlg.showModal();
+    return dlg;
+  }
+
   // ---- Progress row -------------------------------------------------------
   /* A row of N boxes acting as a 0..N counter. cfg:
        { value, steps: [label], labelFor(i), disabled?, lockReason?, onChange(next) }
@@ -1113,6 +1162,7 @@
     syncUnique: syncUnique,
     iconButton: iconButton,
     pickRandom: pickRandom,
+    confirmDialog: confirmDialog,
     progressRow: progressRow,
     stringList: stringList,
     poolList: poolList,
