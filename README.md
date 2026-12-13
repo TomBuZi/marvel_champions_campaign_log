@@ -62,11 +62,13 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     Kästchen druckt, ist hier der **Name selbst der Schalter**: ein Klick
     streicht ihn durch, ein zweiter nimmt es zurück; der Druck zeigt ihn
     durchgestrichen mit „[x]“. Die Zeilen des Gitters gehören
-    zu den Spielern: sie kommen und gehen mit ihnen, und jeder Spieler trägt wie
-    auf dem Papier seine eigene Farbe, auf der Karte und in seiner Zeile. Steht
-    Daredevil oder Elektra in einer Identität, sagt ein **Hinweis** unter den
-    Namen, dass der Aufbau von Szenario 1 diesen Schützling ankreuzt —
-    durchgestrichen wird trotzdem von Hand, gesperrt wird nichts.
+    zu den Spielern: sie kommen und gehen mit ihnen. Die farbigen
+    Spielerblöcke des Papiers übernimmt die App bewusst nicht — MC65 trägt
+    sein Farbschema wie jede andere Kampagne. Steht Daredevil oder Elektra in
+    einer Identität, ist dieser Schützling **durchgestrichen und gesperrt**,
+    denn der Aufbau von Szenario 1 streicht ihn; ein Hinweis darunter sagt,
+    warum. Gespeichert wird dieser Strich nicht: ändert sich die Identität, ist
+    er wieder weg, außer er war schon von Hand gesetzt.
   * *The Mad Titan's Shadow (MC21)* — der schlankeste Verlagsbogen: je Spieler
     Identität und Lebenspunkte, dazu neun benannte Kästchen in vier
     Szenario-Abschnitten. Sieben von ihnen sagen auf Papier denselben Satz
@@ -122,10 +124,11 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     unabhängig vom Ergebnis. Das Papier druckt dort kein Kästchen, sondern
     verlangt einen Stift; dass hier zusätzlich festgehalten wird, *welcher* der
     beiden Zweige gilt, ist Absicht — alles in diesen Spalten gilt „für den Rest
-    der Kampagne“. Die fünf Kästchen darunter sind die **Aufseher-Schergen**,
-    und Achtung auf die Leserichtung: die Überschrift heißt „Verfügbare
-    Aufseher-Schergen“, das Häkchen bedeutet „durchgestrichen“, also besiegt und
-    nicht mehr verfügbar. Es gibt keine Szenario-Tabelle: die fünf Szenarien von
+    der Kampagne“. Die fünf Namen darunter sind die **Aufseher-Schergen**, und
+    jeder ist selbst ein Schalter wie bei MC65: ein Klick streicht ihn durch.
+    Achtung auf die Leserichtung: die Überschrift heißt „Verfügbare
+    Aufseher-Schergen“, durchgestrichen heißt aber besiegt und nicht mehr
+    verfügbar. Es gibt keine Szenario-Tabelle: die fünf Szenarien von
     Unus bis En Sabah Nur kommen auf dem gedruckten Bogen nicht ein einziges Mal
     vor, und der fünfte Mission-Nebenplan *Den Professor beschützen* fehlt auch
     dort, weil er für Szenario 5 reserviert und nie zur Wahl ist.
@@ -728,7 +731,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `campaigns/age-of-apocalypse.js` | die Kampagne MC45: eine Tabelle, deren zwei gedruckte Ergebnisspalten je ein Kästchen tragen, das das andere ausschließt und den Zeilennamen durchstreicht, dazu eine Überschrift über fünf benannten Kästchen |
 | `campaigns/galaxys-most-wanted.js` | die Kampagne MC16: Units als Währung, gruppenweit eindeutige Marktkarten, Bezahlbarkeitssperre, abgeleitete Zeilen |
 | `campaigns/mojomania.js` | die Kampagne MC39: der kleinste Verlagsbogen, und der erste, der auf der Rückseite eines Regelhefts steht |
-| `campaigns/shadowland.js` | die Kampagne MC65: die Spielerblöcke von MC39, ein Gitter aus Spieler × Szenario, dessen Zeilen an den Spielern hängen, Schützlinge als Umschaltknöpfe, die sich selbst durchstreichen, und ein Hinweis, der aus einer Identität fällt, ohne etwas zu sperren |
+| `campaigns/shadowland.js` | die Kampagne MC65: die Spielerblöcke von MC39, ein Gitter aus Spieler × Szenario, dessen Zeilen an den Spielern hängen, Schützlinge als Umschaltknöpfe, die sich selbst durchstreichen, und ein Strich, der aus einer Identität folgt, sperrt und nicht gespeichert wird |
 | `campaigns/core-set-campaign.js` | die Kampagne MC01: nur Spieler, mit zwei numerierten Freitextzeilen je Spieler — der schlankeste Bogen und das schlankeste Datenmodell von allen, und der einzige Bogen, der nicht vom Herausgeber stammt |
 | `campaigns/agents-of-shield.js` | die Kampagne MC50: eine Zählertabelle aus gedruckten Zeilen mal gedruckten Spalten, vier Szenariokästen, und ein Block aus 27 gedruckten Kombinationen, der nicht eingetragen, sondern aus neun Kästchen gerechnet wird — samt neun gezeichneten Symbolen, die ihren Kartennamen tragen |
 | `test/lint.js` | Prüfungen ohne Browser: Wörterbücher, Kampagnendefinition, Datenmodell, Paketierung |
@@ -961,7 +964,7 @@ ist im Druck `display: none`.
 auf Tiefgrün mit Senfgelb, MC21 Indigo und Lavendel auf Rostorange mit Gold, MC27
 Karminrot und Altrosa auf Violett mit Pink, MC32 Teal und Minze auf Tiefteal mit
 Gold, MC39 Schiefer und Rosa mit Magenta, MC01 Mittelblau und Hellblau mit
-Cyan, MC65 Marineblau und Grau mit vier Spielerfarben und Rot — jede aus dem Bogen der eigenen
+Cyan, MC65 Marineblau und Grau mit Rot — jede aus dem Bogen der eigenen
 Kampagne gemessen. Bei MC32 reichte die reine
 Vektormessung nicht: die orange Comic-Schraffur seines Randes ist ein Rasterbild und
 kommt in keiner Vektorfläche vor, sie lebt hier deshalb im Halbtonraster und in der

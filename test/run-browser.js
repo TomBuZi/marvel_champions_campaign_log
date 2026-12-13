@@ -40,11 +40,11 @@ const CASES = {
   sm: 25, smrep: 21, smexpert: 12, smprint: 12,
   mg: 27, mgrole: 38, mgexpert: 12, mgprint: 16,
   ne: 24, neschemes: 14, neexpert: 12, neprint: 14,
-  aoa: 19, aoamissions: 16, aoaexpert: 12, aoaprint: 13,
+  aoa: 24, aoamissions: 16, aoaexpert: 12, aoaprint: 13,
   gmw: 27, gmwmarket: 30, gmwunits: 23, gmwexpert: 15, gmwprint: 16,
   aos: 32, aosevidence: 21, aosexpert: 13, aosprint: 13,
   csc: 12, cscexpert: 10, cscprint: 9,
-  sl: 40, slexpert: 12, slprint: 13,
+  sl: 45, slexpert: 12, slprint: 13,
   pwa: 14, offline: 4,
 };
 const cases = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);

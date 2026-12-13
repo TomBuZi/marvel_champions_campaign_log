@@ -1875,12 +1875,14 @@
    ink #192533, the "SCENARIO" labels and the title's keyline are a second
    navy #354B70, and the title pill is a stroke of #7389B4.
 
-   That is where it parts from MC39, which shares the template and the slate:
-   MC39 alternates pink and steel down its player blocks, this sheet gives each
-   player a colour of their own and repeats it in the grid's row bands. So the
-   four tints are not decoration here, they are what the sheet IS, and they get
-   tokens of their own (--sl-tint-1..4) that tint the player cards and the grid
-   rows -- the one palette in this file with per-player colour.
+   The four tints are measured and deliberately NOT used. The paper gives each
+   player block a colour of its own and repeats it in the grid's row bands; an
+   earlier version of this palette did the same, with four tokens of its own,
+   and it was taken out again: on screen the four colours read as decoration
+   over the campaign's look, where every other campaign here is one scheme.
+   MC65 is navy, grey and the wordmark's red, like the rest of its sheet, and
+   the player cards and grid rows look as they do everywhere else. Do not bring
+   the tints back as "the sheet has them" -- that was weighed and decided.
 
    Roles: --bar is the printed ink #192533, as measured. --page is the second
    ink #354B70, also as measured -- text holds 8.1 on it without any darkening.
@@ -1896,15 +1898,13 @@
    not as measurements.
 
    Dark mode keeps all of the sheet's colours rather than only the navy -- the
-   four tints become four dark tints of the same hues, the grey stays a grey,
-   and the red stays the accent, including the ticked checkbox. An all-navy
-   dark mode would read as a different campaign than its own light mode.
+   grey stays a grey, and the red stays the accent, including the ticked
+   checkbox. An all-navy dark mode would read as a different campaign than its
+   own light mode.
 
    Four blocks, mirroring the ones above, and for the reason spelled out there:
    a single [data-campaign] block outranks the bare :root inside the dark media
-   query and would paint the light palette in dark mode. The tints are in all
-   four as well, for the reason the delta-block trap gives: a token missing from
-   the light block keeps its dark value for anyone with a dark desktop. */
+   query and would paint the light palette in dark mode. */
 :root[data-campaign="shadowland"] {
   --page:      #354b70;   /* page field -- the printed second navy, as
                              measured; text holds 8.1 on it             */
@@ -1922,12 +1922,6 @@
   --zap:       #b23642;   /* accent red, borrowed from the wordmark
                              because the sheet prints no accent at all  */
   --ink:       #192533;   /* navy ink text, as printed                  */
-
-  /* The four player colours, as printed. */
-  --sl-tint-1: #e3bec6;   /* player 1 -- pink                           */
-  --sl-tint-2: #a9cad3;   /* player 2 -- steel                          */
-  --sl-tint-3: #ffd07d;   /* player 3 -- yellow                         */
-  --sl-tint-4: #95cf9e;   /* player 4 -- green                          */
 
   --bg-input: #fdfdfe;
   --text-dim: #3a425c;
@@ -1968,8 +1962,6 @@
     --page: #0d121b; --bar: #b4c3e0; --brick: #27324a;
     --panel-1: #19202c; --panel-2: #252a33; --pill: #2f3b55;
     --check: #1b2230; --zap: #ff6b78; --ink: #edf0f5; --check-on: #ff6b78;
-    --sl-tint-1: #3b2730; --sl-tint-2: #1f3640;
-    --sl-tint-3: #3d321c; --sl-tint-4: #1e3a29;
     --bg-input: #131925; --panel-border: #3a4760; --text-dim: #b2bacb;
     --accent: #b4c3e0; --accent-strong: #dce3f1; --accent-2: #ff94a0;
     --danger: #ff6b5c;
@@ -1992,8 +1984,6 @@
   --page: #354b70; --bar: #192533; --brick: #4d5878;
   --panel-1: #fbfbfc; --panel-2: #c7c8ca; --pill: #a5b4d3;
   --check: #ffffff; --zap: #b23642; --ink: #192533;
-  --sl-tint-1: #e3bec6; --sl-tint-2: #a9cad3;
-  --sl-tint-3: #ffd07d; --sl-tint-4: #95cf9e;
   --bg-input: #fdfdfe; --panel-border: var(--bar); --text-dim: #3a425c;
   --accent: var(--bar); --accent-strong: #0e1620; --accent-2: #842a33;
   --danger: #a11208;
@@ -2017,8 +2007,6 @@
   --page: #0d121b; --bar: #b4c3e0; --brick: #27324a;
   --panel-1: #19202c; --panel-2: #252a33; --pill: #2f3b55;
   --check: #1b2230; --zap: #ff6b78; --ink: #edf0f5; --check-on: #ff6b78;
-  --sl-tint-1: #3b2730; --sl-tint-2: #1f3640;
-  --sl-tint-3: #3d321c; --sl-tint-4: #1e3a29;
   --bg-input: #131925; --panel-border: #3a4760; --text-dim: #b2bacb;
   --accent: #b4c3e0; --accent-strong: #dce3f1; --accent-2: #ff94a0;
   --danger: #ff6b5c;
@@ -2653,15 +2641,15 @@ button:focus-visible {
   opacity: 0.72;
 }
 /* The same mark on a named minion in the footer strip, for the same rule —
-   there it means the minion was defeated. MC65 strikes its removed Dark
-   Protégés with it too, keyed on aria-pressed rather than a class, so what is
-   drawn is what a screen reader announces. Same 0.72 as everywhere else. */
-.flag.is-struck > span,
+   there it means the minion was defeated — and on MC65's removed Dark
+   Protégés. Both are toggle buttons, and the strike is keyed on aria-pressed
+   rather than a class, so what is drawn is what a screen reader announces.
+   Same 0.72 as everywhere else. */
 .flag-toggle[aria-pressed="true"] > span {
   text-decoration: line-through;
   opacity: 0.72;
 }
-/* .hint is written for a line ABOVE its controls; under the minion boxes it
+/* .hint is written for a line ABOVE its controls; under the minion names it
    needs its margin on the other side. */
 [data-section="overseers"] .hint { margin: 0.6rem 0 0; }
 
@@ -2791,31 +2779,9 @@ button:focus-visible {
    of adding to it. */
 .panel > .player-field + .player-field { margin-top: 0.75rem; }
 
-/* ---------- MC65: one colour per player ----------
-   The Shadowland sheet tints each player block in its own colour and repeats
-   that colour in the grid's row bands, P1 to P4 -- see the palette comment for
-   why that is the sheet rather than decoration. Keyed on data-player, which the
-   module sets on both the card and the row, and scoped to this campaign: other
-   sheets carry data-player on their cards too and must stay untinted.
-
-   The card's own surface keeps --bg-input everywhere else; here it becomes the
-   panel gradient ending on the player's tint, the way the printed block fades
-   from white into its colour. The fields inside keep their own background, so
-   nothing typed sits on a tint. */
-:root[data-campaign="shadowland"] .player-card[data-player="1"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-1)); }
-:root[data-campaign="shadowland"] .player-card[data-player="2"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-2)); }
-:root[data-campaign="shadowland"] .player-card[data-player="3"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-3)); }
-:root[data-campaign="shadowland"] .player-card[data-player="4"] { background: linear-gradient(180deg, var(--panel-1), var(--sl-tint-4)); }
-
-/* The grid's rows are the printed bands: the whole row in the player's tint,
-   with the ink on it rather than the --on-brick of the table body, which is a
-   light colour made for the dark brick and would vanish on a pale tint. Ink
-   holds 8.6 or more on all four, light and dark. */
-:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="1"] { background: var(--sl-tint-1); }
-:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="2"] { background: var(--sl-tint-2); }
-:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="3"] { background: var(--sl-tint-3); }
-:root[data-campaign="shadowland"] .sheet-table.sl-table tbody tr[data-player="4"] { background: var(--sl-tint-4); }
-.sheet-table.sl-table tbody tr { color: var(--ink); }
+/* ---------- MC65: the corruption grid ----------
+   No per-player colour on cards or rows: the paper tints each player, the app
+   keeps to the campaign's palette -- see the palette comment. */
 .sheet-table.sl-table th[scope="row"] {
   font-family: var(--font-head);
   font-style: italic;
@@ -2835,12 +2801,6 @@ button:focus-visible {
   letter-spacing: 0;
 }
 
-/* A protégé the scenario 1 setup wants checked: its box is still empty, and a
-   player's identity carries its name. A heavier ring in the accent -- it
-   points, it does not close anything. Deliberately NOT dashed: a dashed border
-   is this file's idiom for a locked control, and this one is the opposite, a
-   control waiting to be used. */
-.flag.is-pending { border-color: var(--zap); border-width: var(--rule-heavy); }
 .sl-hint { margin: 0.6rem 0 0; }
 
 /* ---------- Player cards ---------- */
@@ -3248,17 +3208,27 @@ button:focus-visible {
   cursor: pointer;
 }
 /* A flag that IS its own control, a toggle button with no box beside the name
-   (MC65's Dark Protégés). Below .flag on purpose: same specificity, so only
-   the order lets it win. Even padding, because there is no box on the right to
-   leave room for. No height of its own: the body's line height comes out at
-   exactly the box's 1.5rem, so a bare name already stands as tall as a boxed
-   flag (the sl self-test measures that). The hover is the only hint that a
-   bare name can be pressed, and it is kept to devices that really hover: on a
-   phone :hover sticks to the name just tapped, and a coloured pill there reads
-   as a second state the record does not have. */
+   (MC65's Dark Protégés, MC45's minions). Below .flag on purpose: same
+   specificity, so only the order lets it win. Even padding, because there is
+   no box on the right to leave room for. No height of its own: the body's line
+   height comes out at exactly the box's 1.5rem, so a bare name already stands
+   as tall as a boxed flag (the sl self-test measures that). The hover is the
+   only hint that a bare name can be pressed, and it is kept to devices that
+   really hover: on a phone :hover sticks to the name just tapped, and a
+   coloured pill there reads as a second state the record does not have. */
 .flag-toggle { padding: 0.3rem 1rem; }
 @media (hover: hover) {
-  .flag-toggle:hover { background: var(--pill); }
+  .flag-toggle:hover:not(:disabled) { background: var(--pill); }
+}
+/* A toggle held pressed by something else on the sheet (MC65: a protégé
+   struck because a player's identity carries its name). The file's lock idiom,
+   as on .identity-field .text-input.is-locked and a closed checkbox: dashed
+   edge and a not-allowed cursor. No extra fade -- the struck name is already
+   dimmed, and fading it twice would make it hard to read, when the point is
+   that it stays legible. */
+.flag-toggle:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
 }
 
 /* ---------- String lists ---------- */
@@ -3580,9 +3550,8 @@ button.chip-link {
   .sheet-table.ps-table th[scope="row"] { font-size: 1rem; }
   .sheet-table.ps-table thead th:last-child,
   .sheet-table.ps-table td:last-child { width: auto; }
-  /* MC65 stacked: the row keeps its player's tint (the rule further up is
-     specific enough to outlast the white card this block gives every row), and
-     the fixed column widths have to go, or each stacked cell stays 41% wide. */
+  /* MC65 stacked: the fixed column widths have to go, or each stacked cell
+     stays 41% wide. */
   .sheet-table.sl-table th[scope="row"] { font-size: 1rem; }
   .sheet-table.sl-table th[scope="row"],
   .sheet-table.sl-table thead th:not(:first-child),
