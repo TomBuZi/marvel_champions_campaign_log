@@ -1,5 +1,6 @@
 /* The installable-app layer: registers the service worker, offers installation
-   in the footer, and keeps the phone's status bar in the sheet's colours.
+   in the footer and in the menu, and keeps the phone's status bar in the
+   sheet's colours.
 
    Entirely optional, the way every layer on top of core.js has to be. Opened
    from file://, the page is not a secure context, no worker is registered and
@@ -37,16 +38,26 @@
      more — never competes with the page's own first paint. */
   global.addEventListener("load", registerWorker);
 
-  // ---- Install chip --------------------------------------------------------
-  /* The footer chip is the place, not the menu: the menu is where nobody looks
-     for something they do not know exists. It appears only when installation
-     is actually possible, so it never offers what the browser will refuse. */
+  // ---- Install chip and menu entry -----------------------------------------
+  /* Two ways in, with two rules. The footer chip is where somebody who does
+     not know installing exists will see it, so it appears only when the
+     browser itself offers installation and never promises what the browser
+     would refuse. The menu entry is for somebody looking for it, so it is
+     there wherever an install could happen at all — over http(s), outside an
+     installed app — and where the browser makes no offer, it opens the help
+     at the paragraph with the ways by hand. That covers the browsers that can
+     install but never say so, which the chip has to leave alone. */
   var deferred = null;
 
   function chip() { return doc.getElementById("btn-install"); }
   function show(on) {
     var c = chip();
     if (c) c.hidden = !on;
+  }
+  function menuEntry() { return doc.getElementById("menu-install"); }
+  function showMenuEntry(on) {
+    var m = menuEntry();
+    if (m) m.hidden = !on;
   }
 
   /* Already running as an installed app: there is nothing left to offer. */
@@ -75,9 +86,10 @@
   global.addEventListener("appinstalled", function () {
     deferred = null;
     show(false);
+    showMenuEntry(false);
   });
 
-  function onChipClick() {
+  function install() {
     if (deferred) {
       /* A prompt can be shown once per event. Whatever the answer, this event
          is spent: the chip goes, and comes back only if the browser announces
@@ -122,9 +134,12 @@
   doc.addEventListener("DOMContentLoaded", function () {
     var c = chip();
     if (c) {
-      c.addEventListener("click", onChipClick);
+      c.addEventListener("click", install);
       if (!standalone() && manualOnly()) show(true);
     }
+    var item = doc.getElementById("btn-install-menu");
+    if (item) item.addEventListener("click", install);
+    showMenuEntry(!!global.isSecureContext && !standalone());
     paintStatusBar();
   });
 

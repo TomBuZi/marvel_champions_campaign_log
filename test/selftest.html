@@ -2812,6 +2812,10 @@
               log("once seen, the next start stays quiet", !opened(d2));
               log("and the reminder is not held back for it",
                 shown(d2.getElementById("toast")));
+              /* The menu's way back: every entry, read or not. */
+              d2.getElementById("btn-news").click();
+              log("the menu opens the news all the same, every entry",
+                !!opened(d2) && sections(d2).length === NEWS.length, sections(d2).length);
               frame2.remove();
 
               /* Seen up to the oldest entry still listed: everything after it,
@@ -2833,6 +2837,11 @@
                   f0 = w4;
                   log("a newer marker shows nothing", !opened(d4));
                   log("and is not moved back", seen() === "9999.0.0", seen());
+                  /* The menu shows everything this build has, which is all
+                     older than the marker — and must not drag it down. */
+                  d4.getElementById("btn-news").click();
+                  log("nor by the menu, which shows what this build has",
+                    !!opened(d4) && seen() === "9999.0.0", seen());
                   frame4.remove();
 
                   /* A marker older than every entry, in English: the whole
@@ -3819,6 +3828,19 @@
             w.dispatchEvent(ev);
             return ev;
           }
+          /* The menu entry follows another rule: there wherever installing
+             could happen at all, offer or not, and without an offer it
+             leads to the help on doing it by hand. */
+          var menuGroup = d.getElementById("menu-install");
+          var menuItem = d.getElementById("btn-install-menu");
+          log("the menu offers installing at its very end",
+            !!menuGroup && shown(menuGroup) && !menuGroup.nextElementSibling &&
+              menuGroup.parentNode === d.getElementById("main-menu"));
+          var helpDlg = d.getElementById("help-dialog");
+          menuItem.click();
+          log("without an offer from the browser it opens the help", helpDlg.open);
+          helpDlg.close();
+
           var first = offer();
           log("an offer of installation shows the chip", shown(chipEl));
           log("and keeps the browser's own banner out of its way", first.defaultPrevented);
@@ -3826,10 +3848,17 @@
           log("the chip opens the browser's install dialog", first.prompted === 1, first.prompted);
           log("and goes, because that offer is spent", !shown(chipEl));
 
-          offer();
+          var second = offer();
           log("a fresh offer brings it back", shown(chipEl));
+          menuItem.click();
+          log("with an offer the menu entry opens the browser's dialog",
+            second.prompted === 1 && !helpDlg.open, second.prompted);
+          log("and spends the offer for the chip as well", !shown(chipEl));
+
+          offer();
           w.dispatchEvent(new w.Event("appinstalled"));
           log("and an installed app takes it away for good", !shown(chipEl));
+          log("the menu entry with it", !shown(menuGroup));
 
           var help = d.getElementById("help-install");
           log("the help explains where installing lives",

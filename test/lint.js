@@ -1829,6 +1829,9 @@ if (VERSION) {
 section("News");
 const NEWS = win.NEWS;
 check("news.js defines an array", Array.isArray(NEWS));
+/* The menu's "What's new" opens whatever is there; an empty list would be an
+   empty dialog. Old entries may go, the newest one stays. */
+check("news.js keeps at least one entry", Array.isArray(NEWS) && NEWS.length > 0);
 if (Array.isArray(NEWS) && VERSION) {
   const badVersions = NEWS.filter((e) => !VERSION.parse(e && e.version)).map((e) => e && e.version);
   check("every entry carries a MAJOR.MINOR.PATCH version", badVersions.length === 0, badVersions.join(", "));

@@ -114,6 +114,20 @@
       <hr class="menu-sep" />
 
       <button id="btn-help" type="button" class="menu-item" data-i18n="helpTitle">Hilfe</button>
+      <!-- Opens the news dialog with every entry of news.js, read or not. -->
+      <button id="btn-news" type="button" class="menu-item" data-i18n="menuNews">Neuigkeiten</button>
+
+      <!-- Installing, last and on its own: pwa.js shows it wherever an
+           install could happen at all, so also where the footer chip stays
+           away because the browser makes no offer of its own. The wrapper
+           carries the hidden attribute because .menu-item sets a display of
+           its own, which would beat [hidden] on the button itself. -->
+      <div id="menu-install" hidden>
+        <hr class="menu-sep" />
+        <button id="btn-install-menu" type="button" class="menu-item" data-i18n-title="installTitle">
+          <span class="menu-label" data-i18n="installApp">Als App installieren</span><span class="menu-badge" aria-hidden="true">📲</span>
+        </button>
+      </div>
     </div>
 
     <input id="file-import" type="file" accept="application/json,.json" hidden />

@@ -484,11 +484,13 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
   sonst nichts ändert.
 * **Als App installierbar**, etwa auf einem Android-Handy: eigenes Symbol auf dem
   Startbildschirm, eigenes Fenster ohne Adressleiste, und der Start klappt auch
-  ohne Netz. Bietet der Browser die Installation an, steht unten im Footer
-  „📲 Als App installieren“. Siehe [Als App installieren](#als-app-installieren).
+  ohne Netz. „Als App installieren“ steht im Menü ganz unten, und bietet der
+  Browser die Installation an, zusätzlich unten im Footer als „📲 Als App
+  installieren“. Siehe [Als App installieren](#als-app-installieren).
 * **Neuigkeiten nach einem Update**: wer die App schon benutzt hat, bekommt beim
   ersten Start nach einem Update einmal das Fenster „Neu im Logbuch“ mit allem, was
-  seit seinem letzten Besuch dazugekommen ist. Siehe [Neuigkeiten](#neuigkeiten).
+  seit seinem letzten Besuch dazugekommen ist; im Menü öffnet „Neuigkeiten“ die
+  ganze Liste jederzeit wieder. Siehe [Neuigkeiten](#neuigkeiten).
 * **Eine Versionsnummer** im Footer und am Ende der Hilfe, und in jedem exportierten
   Bogen. Siehe [Versionsnummer](#versionsnummer).
 
@@ -638,6 +640,16 @@ anbietet; alternativ Menü ⋮ → „App installieren“ (bzw. „Zum Startbild
 hinzufügen“). Auf dem iPhone geht es in Safari über Teilen → „Zum Home-Bildschirm“;
 dort öffnet der Chip stattdessen die Hilfe an der Stelle, die das erklärt.
 
+Im Menü der App steht „Als App installieren“ zusätzlich in einer eigenen Gruppe ganz
+unten, und zwar nach einer anderen Regel als der Chip. Der Chip erscheint nur, wenn
+der Browser selbst die Installation anbietet — er ist für die, die gar nicht wissen,
+dass es das gibt, und darf nichts versprechen, was der Browser dann verweigert. Der
+Menüeintrag ist für die, die danach suchen: er steht überall, wo eine Installation
+überhaupt möglich ist (über http(s), nicht in der installierten App selbst). Mit
+einem Angebot des Browsers öffnet er dessen Dialog, ohne eines die Hilfe an der
+Stelle mit den Wegen von Hand. So kommt auch an die Installation, wer in Firefox, in
+Safari am Mac oder nach einem abgelehnten Angebot unterwegs ist, wo der Chip fehlt.
+
 * **Ob die Bögen mitkommen, hängt vom Gerät ab.** Auf Android und mit Chrome oder
   Edge am Computer teilt sich die App den Speicher mit dem Browser, aus dem sie
   installiert wurde — wer bisher dort gespielt hat, findet in der App alles wieder.
@@ -716,6 +728,9 @@ seinem letzten Besuch, jeden unter seiner Version und seinem Datum.
   nicht jede Korrektur ist eine Neuigkeit.
 * **Gezeigt heißt gesehen.** Vermerkt wird beim Öffnen, nicht beim Schließen: wer die
   Seite mit offenem Fenster zumacht, bekommt es nicht wieder und wieder.
+* **Aus dem Menü alles.** „Neuigkeiten“ im Menü öffnet das Fenster mit jedem Eintrag
+  in `news.js`, gelesen oder nicht. Den Vermerk zieht das nie zurück: geschrieben wird
+  er nur, wenn der neueste Eintrag darüber liegt.
 * **Ein erster Besuch bekommt nichts.** Für ihn ist alles neu, und der
   Kampagnen-Dialog stellt gerade die eine Frage, auf die es ankommt. Vermerkt wird er
   trotzdem, damit das nächste Update für ihn eine Neuigkeit ist und die alten es nie
