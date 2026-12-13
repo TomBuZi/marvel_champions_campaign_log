@@ -3179,6 +3179,83 @@
         });
       }
 
+      // ------------------------------------------------------------ pwa
+      /* The installable-app layer, as far as a frame can see it: the footer
+         chip, the status-bar colour, and that no worker is registered from in
+         here. A real beforeinstallprompt cannot be produced by a test, so a
+         stand-in with the same two members is dispatched — what is under test
+         is what pwa.js does with the event, not Chromium's install heuristics.
+         The worker itself, offline, is test/run-browser.js's `offline` case. */
+      function casePwa() {
+        seed({ sl1: slLog() }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          function shown(n) { return w.getComputedStyle(n).display !== "none"; }
+          var chipEl = d.getElementById("btn-install");
+          log("the install chip sits in the footer",
+            !!chipEl && !!chipEl.closest(".footer"));
+          /* Read off the computed display, never the attribute: .chip-link sets
+             a display of its own, which would beat [hidden] without the
+             counter-rule — and the attribute would still say true. */
+          log("and is not shown while no browser offers installation", !shown(chipEl));
+          log("it is labelled in the app's language",
+            /installieren/.test(chipEl.textContent), chipEl.textContent);
+
+          function offer() {
+            var ev = new w.Event("beforeinstallprompt", { cancelable: true });
+            ev.prompted = 0;
+            ev.prompt = function () { ev.prompted++; return Promise.resolve(); };
+            w.dispatchEvent(ev);
+            return ev;
+          }
+          var first = offer();
+          log("an offer of installation shows the chip", shown(chipEl));
+          log("and keeps the browser's own banner out of its way", first.defaultPrevented);
+          chipEl.click();
+          log("the chip opens the browser's install dialog", first.prompted === 1, first.prompted);
+          log("and goes, because that offer is spent", !shown(chipEl));
+
+          offer();
+          log("a fresh offer brings it back", shown(chipEl));
+          w.dispatchEvent(new w.Event("appinstalled"));
+          log("and an installed app takes it away for good", !shown(chipEl));
+
+          var help = d.getElementById("help-install");
+          log("the help explains where installing lives",
+            !!help && help.textContent.length > 80, help && help.textContent.length);
+
+          var meta = d.querySelector('meta[name="theme-color"]');
+          function panel1() {
+            return w.getComputedStyle(d.documentElement).getPropertyValue("--panel-1").trim();
+          }
+          /* Compared with the token, not with a hex written here: a retuned
+             palette must not break this, a status bar that stops following
+             the sheet must. */
+          log("the status bar takes the top colour of this sheet's own topbar",
+            !!meta && meta.content === panel1(), meta && meta.content + " vs " + panel1());
+          var before = meta.content;
+          d.getElementById("btn-theme").click();
+          setTimeout(function () {
+            log("and follows a switch of theme",
+              meta.content === panel1() && meta.content !== before,
+              before + " -> " + meta.content + " (token " + panel1() + ")");
+
+            /* pwa.js registers only from the top-level page. If this ever
+               fails, every case in this file runs behind a cache. Asked of
+               pwa.js's own condition rather than of getRegistration(), which
+               under the virtual clock can outlast the whole case. */
+            log("no worker is registered from inside a frame",
+              !!w.PWA && w.PWA.shouldRegister() === false);
+            /* And it is the FRAME that stops it: this page is a secure context
+               with workers available, so the guard above is not passing just
+               because the feature is missing. */
+            log("although this page could register one",
+              w.isSecureContext === true && "serviceWorker" in w.navigator);
+            finish();
+          }, 50);
+        });
+      }
+
       // ----------------------------------------------------------- MC01
       /* The leanest sheet in the app: four player blocks, four lines each, and
          nothing else at all. So these cases are mostly about the ABSENCE being
@@ -6868,6 +6945,7 @@
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
         sl: caseSl, slexpert: caseSlExpert, slprint: caseSlPrint,
+        pwa: casePwa,
         sharebtn: caseShareButton };
       (cases[CASE] || caseBasic)();
     </script>

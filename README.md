@@ -469,6 +469,10 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
 * Läuft auch offline und direkt von der Festplatte (`file://`) — bis auf das
   Nachschlagen eines verknüpften Decks, das ohne Netz einfach nichts findet und
   sonst nichts ändert.
+* **Als App installierbar**, etwa auf einem Android-Handy: eigenes Symbol auf dem
+  Startbildschirm, eigenes Fenster ohne Adressleiste, und der Start klappt auch
+  ohne Netz. Bietet der Browser die Installation an, steht unten im Footer
+  „📲 Als App installieren“. Siehe [Als App installieren](#als-app-installieren).
 
 ### Fortschritt, „1“, „2“, „Gescheitert“
 
@@ -596,6 +600,45 @@ nicht zum Verzeichnis — ein Bogen, der unter `/en/` angelegt wurde, ist unter 
 derselbe. Der Share-Link trägt die Sprache umgekehrt nicht mit: er transportiert einen
 Bogen, keine Ansicht, und der Empfänger bleibt bei seiner eigenen Sprache.
 
+### Als App installieren
+
+Die Seite ist eine installierbare Web-App. In Chrome für Android erscheint unten im
+Footer der Chip **„📲 Als App installieren“**, sobald der Browser die Installation
+anbietet; alternativ Menü ⋮ → „App installieren“ (bzw. „Zum Startbildschirm
+hinzufügen“). Auf dem iPhone geht es in Safari über Teilen → „Zum Home-Bildschirm“;
+dort öffnet der Chip stattdessen die Hilfe an der Stelle, die das erklärt.
+
+* **Die Bögen bleiben dieselben.** App und Browser teilen sich auf dem Gerät den
+  Speicher derselben Adresse — wer bisher im Browser gespielt hat, findet in der
+  installierten App alles wieder. Android bietet die installierte App außerdem für
+  Links auf ihre Adresse an, ein geteilter `#log=`-Link aus dem Gruppenchat kann sich
+  also direkt in ihr öffnen.
+* **Installiert wird die Adresse, nicht die Seite.** Eine App von
+  `tombuzi.github.io/…` bleibt dort. Zieht die App einmal auf eine andere Adresse um,
+  wird sie dort neu installiert — und die Bögen ziehen auf dem Weg um, den der Umzug
+  ohnehin braucht.
+* **Online ändert sich nichts, offline startet die zuletzt geladene Fassung.** Der
+  Service Worker (`sw.js`) fragt bei jeder Anfrage zuerst den Server und liest nur
+  dann aus seinem Speicher, wenn der nicht erreichbar ist. Deshalb gibt es keine
+  Versionsnummer, die bei einer Veröffentlichung hochgezählt werden müsste, und keine
+  App, die halb alt und halb neu ist.
+* **Was er vorab speichert, leitet er ab.** Beim Installieren liest der Worker
+  `index.html` und `styles.css` und holt sich daraus jedes Skript, das Stylesheet,
+  Manifest, Symbole und Schriften. Ein neues Kampagnenmodul muss also nirgends
+  zusätzlich eingetragen werden; `test/lint.js` führt genau diese Ableitung gegen die
+  echten Dateien aus.
+* **Nur aus dem eigenen Fenster, nur über http(s).** Über `file://` und eingebettet in
+  einem iframe registriert `pwa.js` nichts — die App ist dann genau, was sie ohne all
+  das war. Der Browser-Selbsttest läuft im iframe und damit ohne Worker; den Worker
+  selbst prüft der Fall `offline`, der den Testserver mitten im Lauf abschaltet.
+* **Die Statusleiste trägt die Farbe des Bogens.** `<meta name="theme-color">` folgt
+  dem oberen Ende der Topbar (`--panel-1`) — je Kampagne, hell und dunkel.
+
+Das Symbol ist eine eigene Zeichnung (Klemmbrett mit Bogen, zwei Kästchen angehakt) in
+den Grundfarben der App, ohne Verlagslogo. Quelle ist `icons/icon.svg`; die PNGs
+erzeugt `python tools/render-icons.py` daraus — kein Build-Schritt, die PNGs liegen im
+Repo, das Skript macht sie nur reproduzierbar.
+
 ---
 
 ## Speicherkonzept
@@ -615,6 +658,10 @@ auf, und iOS-Safari leert ihn nach sieben Tagen ohne Besuch — genau der Rhythm
 Kampagne, die man alle paar Wochen weiterspielt. Die App bittet um dauerhaften Speicher
 (`navigator.storage.persist()`) und erinnert nach 14 Tagen an eine Sicherung, aber die
 verlässliche Kopie ist der JSON-Export.
+
+Über http(s) kommt der Speicher des Service Workers dazu (`mcclog-shell` im Cache
+Storage). Er hält nur die **Dateien der App**, nie einen Bogen: die Bögen liegen
+ausschließlich in `localStorage`.
 
 ### Alte Bögen
 
@@ -663,6 +710,11 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `widgets.js` | wiederverwendbare Bausteine: Checkbox, Zahlenfeld, Textfeld, Identitätsfeld mit Deck-Verknüpfung, Auswahl mit Ausschluss, Fortschrittszähler, Icon-Button, String-Liste mit Drag&Drop — jeweils mit optionalem gesperrten Zustand; dazu `copyText()`, die Zwischenablage-Anbindung der ganzen App |
 | `i18n.js` | `window.I18N = { de, en }` — nur Strings des Rahmens |
 | `heroes.js` | 72 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
+| `pwa.js` | die installierbare App: registriert den Service Worker, zeigt den Installations-Chip im Footer, färbt die Statusleiste nach dem Bogen |
+| `sw.js` | der Service Worker: erst das Netz, der eigene Speicher nur ohne Netz; die Liste fürs Vorab-Speichern wird aus `index.html` und `styles.css` abgeleitet |
+| `manifest.webmanifest` | Name, Start-Adresse, Farben und Symbole der installierten App |
+| `icons/` | `icon.svg` (Quelle und Favicon) und die daraus gerenderten PNGs |
+| `tools/render-icons.py` | rendert die PNGs aus `icons/icon.svg` — einmalig nach einer Änderung am Symbol, kein Build-Schritt |
 | `marvelcdb.js` | Deck-Verweise von MarvelCDB: Kennung erkennen, Link bauen, Helden nachschlagen — der einzige Netzwerkzugriff der App |
 | `campaigns/fear-no-evil.js` | die Kampagne MC60: eigenes Datenmodell, eigenes Rendering, eigene Strings |
 | `campaigns/rise-of-red-skull.js` | die Kampagne MC10: feste Kartenpools mit ihren Eindeutigkeitsregeln und drei Szenariofelder; bewusst ohne Szenario-Tabelle |
@@ -678,6 +730,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `campaigns/agents-of-shield.js` | die Kampagne MC50: eine Zählertabelle aus gedruckten Zeilen mal gedruckten Spalten, vier Szenariokästen, und ein Block aus 27 gedruckten Kombinationen, der nicht eingetragen, sondern aus neun Kästchen gerechnet wird — samt neun gezeichneten Symbolen, die ihren Kartennamen tragen |
 | `test/lint.js` | Prüfungen ohne Browser: Wörterbücher, Kampagnendefinition, Datenmodell, Paketierung |
 | `test/selftest.html`, `test/run-browser.js` | Selbsttest, der die echte Seite in einem iframe fernsteuert |
+| `test/pwa-wait.html` | Hilfsseite des Falls `offline`: öffnet die App in einem eigenen Fenster und wartet, bis ihr Service Worker aktiv ist |
 | `fonts/` | Exo 2 (OFL, selbst gehostet), `OFL.txt` daneben |
 | `.github/workflows/ci.yml` | die Prüfungen bei jedem Push |
 | `.github/workflows/preview.yml` | spiegelt einen `preview/<name>`-Branch nach `preview/<name>/` auf `main` |
@@ -787,7 +840,7 @@ Bogen auffallen.
 ```bash
 python -m http.server 8137          # dann http://127.0.0.1:8137/
 node test/lint.js                   # Prüfungen ohne Browser
-node test/run-browser.js            # Selbsttest im echten Browser (1049 Assertions)
+node test/run-browser.js            # Selbsttest im echten Browser (1067 Assertions)
 node test/run-browser.js print      # nur ein Fall: basic | quarantine | share | lang |
                                     #   langpath | print | import | lock |
                                     #   lockconflict | random | randomspread |
@@ -806,6 +859,7 @@ node test/run-browser.js print      # nur ein Fall: basic | quarantine | share |
                                     #   aos | aosevidence | aosexpert | aosprint |
                                     #   csc | cscexpert | cscprint |
                                     #   sl | slexpert | slprint |
+                                    #   pwa | offline |
                                     #   sharebtn
 BROWSER_LANG=de-DE node test/run-browser.js   # unter einer anderen Browser-Sprache
 ```

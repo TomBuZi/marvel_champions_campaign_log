@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>pwa-wait</title></head>
+  <body data-worker="waiting">
+    <script>
+      /* Part of the `offline` case in test/run-browser.js, not shipped.
+
+         Opens the app TOP-LEVEL in a window of its own — pwa.js registers its
+         worker only from a top-level page, never from a frame — and then waits
+         until that worker is active, its shell copied, and says so on <body>,
+         where the dumped DOM can read it. It registers nothing itself: if
+         pwa.js registered no worker, this has to report that, not paper over it.
+
+         The waiting is the hard part. Headless Chrome runs a virtual clock that
+         races to the end of its budget whenever the page has no fetch pending,
+         and a worker registering is no fetch of the page's. So a request to the
+         test server's /__hold, which answers only after a real second and a
+         half, is kept in flight the whole time: one after the other, checking
+         the registration in between, until it is active or the tries run out. */
+      function mark(state) { document.body.setAttribute("data-worker", state); }
+      var tries = 0;
+      function poll() {
+        navigator.serviceWorker.getRegistration("../").then(function (reg) {
+          if (reg && reg.active) { mark("ready"); return; }
+          mark(reg ? "installing" : "none");
+          if (++tries > 20) return;
+          fetch("/__hold?" + tries, { cache: "no-store" }).then(poll, poll);
+        }, function (e) { mark("error: " + e); });
+      }
+      if (!("serviceWorker" in navigator)) {
+        mark("unsupported");
+      } else {
+        var app = window.open("../index.html", "app");
+        if (!app) mark("popup blocked");
+        else fetch("/__hold?0", { cache: "no-store" }).then(poll, poll);
+      }
+    </script>
+  </body>
+</html>

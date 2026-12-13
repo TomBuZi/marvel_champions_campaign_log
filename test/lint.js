@@ -2039,6 +2039,113 @@ check("every font referenced by styles.css exists",
 check("font licence shipped alongside the fonts",
   fs.existsSync(path.join(root, "fonts/OFL.txt")));
 
+// ------------------------------------------------------------ installable app
+section("Installable app");
+/* Everything here is invisible on a desktop and in the suite: the manifest is
+   only read when a browser decides whether to offer installation, the icons
+   only when it draws a launcher, and the worker's shell list only matters on
+   the day somebody opens the app without a network. A mistake in any of them
+   ships green and is found on a phone at a game table. Hence lint. */
+{
+  const manifestRel = (/<link rel="manifest" href="([^"]+)"/.exec(html) || [])[1];
+  check("index.html links a manifest", !!manifestRel);
+  let manifest = null;
+  if (manifestRel) {
+    try { manifest = JSON.parse(read(manifestRel)); } catch (e) { manifest = null; }
+  }
+  check("the manifest is valid JSON", !!manifest);
+  manifest = manifest || {};
+  /* Relative, like every other path in this project: GitHub Pages serves the
+     app from a subpath, and "/" would install the account's root instead. */
+  check("the manifest starts the app where it lives",
+    manifest.start_url === "./" && manifest.scope === "./" && manifest.id === "./",
+    JSON.stringify([manifest.start_url, manifest.scope, manifest.id]));
+  check("the manifest asks for a window of its own", manifest.display === "standalone",
+    manifest.display);
+  check("the manifest names the app, short and long",
+    !!manifest.name && !!manifest.short_name &&
+    manifest.short_name.length <= 12, manifest.short_name);
+  check("the manifest sets both colours",
+    /^#[0-9a-f]{6}$/i.test(manifest.theme_color || "") &&
+    /^#[0-9a-f]{6}$/i.test(manifest.background_color || ""));
+
+  /* The PNG header carries the real size at bytes 16..23. A manifest that
+     claims 512x512 for a 192 file is not rejected by anybody; the browser just
+     scales it up and the launcher icon comes out blurred. */
+  function pngSize(rel) {
+    const buf = fs.readFileSync(path.join(root, rel));
+    if (buf.length < 24 || buf.toString("latin1", 1, 4) !== "PNG") return null;
+    return buf.readUInt32BE(16) + "x" + buf.readUInt32BE(20);
+  }
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  const missingIcons = icons.filter((i) => !fs.existsSync(path.join(root, i.src)));
+  check("every manifest icon exists", icons.length > 0 && missingIcons.length === 0,
+    missingIcons.map((i) => i.src).join(","));
+  const wrongSize = icons.filter((i) => i.type === "image/png" &&
+    fs.existsSync(path.join(root, i.src)) && pngSize(i.src) !== i.sizes);
+  check("every PNG icon is the size the manifest says",
+    wrongSize.length === 0,
+    wrongSize.map((i) => i.src + " is " + pngSize(i.src) + ", says " + i.sizes).join(", "));
+  /* Chromium will not offer installation without both of these. */
+  const pngAny = icons.filter((i) => i.type === "image/png" &&
+    (i.purpose || "any").split(/\s+/).includes("any")).map((i) => i.sizes);
+  check("a 192 and a 512 icon for any purpose",
+    pngAny.includes("192x192") && pngAny.includes("512x512"), pngAny.join(","));
+  /* Without one, Android shrinks the "any" icon onto a white disc. */
+  check("a maskable icon for Android's launcher shapes",
+    icons.some((i) => (i.purpose || "").split(/\s+/).includes("maskable")));
+
+  for (const [label, re] of [
+    ["the favicon", /<link rel="icon" href="([^"]+)"/],
+    ["the apple-touch-icon", /<link rel="apple-touch-icon" href="([^"]+)"/],
+  ]) {
+    const rel = (re.exec(html) || [])[1];
+    check("index.html links " + label + " and it exists",
+      !!rel && fs.existsSync(path.join(root, rel)), rel);
+  }
+  check("index.html carries a theme-color for the status bar",
+    /<meta name="theme-color" content="#[0-9a-f]{6}"/i.test(html));
+
+  /* pwa.js registers the worker; core.js has to have run first for the
+     footer it fills to be in its final state, and for the help button it
+     clicks to have its listener. */
+  const coreAt = html.indexOf('<script src="core.js"');
+  const pwaAt = html.indexOf('<script src="pwa.js"');
+  check("index.html loads pwa.js after core.js", coreAt !== -1 && pwaAt > coreAt);
+
+  /* The worker's shell list is derived from index.html and styles.css at
+     install time. Run that very derivation here, against the real files: a
+     change to how index.html names its scripts must not quietly leave one of
+     them out of the offline copy. */
+  const swSelf = { addEventListener() {}, location: { href: "http://lint.invalid/" } };
+  let shell = null;
+  try {
+    new Function("self", read("sw.js"))(swSelf);
+    shell = swSelf.shellAssets(html, css);
+  } catch (e) {
+    shell = null;
+  }
+  check("sw.js loads and exposes shellAssets()", Array.isArray(shell));
+  shell = shell || [];
+  const wanted = ["index.html", "styles.css", manifestRel]
+    .concat([...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]))
+    .concat([...css.matchAll(/url\("(fonts\/[^"]+)"\)/g)].map((m) => m[1]));
+  const notCached = wanted.filter((rel) => rel && !shell.includes(rel));
+  check("the offline shell holds every script, the stylesheet, the manifest and the fonts",
+    notCached.length === 0, notCached.join(", "));
+  const ghosts = shell.filter((rel) => !fs.existsSync(path.join(root, rel)));
+  check("and every file in it exists", ghosts.length === 0, ghosts.join(", "));
+  check("and nothing in it belongs to another host",
+    !shell.some((rel) => /^[a-z][a-z0-9+.-]*:|^\/\//i.test(rel)), shell.join(","));
+
+  /* .chip-link sets display: inline-flex, which beats the UA's [hidden] rule.
+     The install chip starts hidden and must stay that way until a browser
+     offers installation; without the counter-rule it stands in every footer as
+     a button that does nothing. */
+  check("a hidden chip stays hidden (.chip-link[hidden])",
+    /\.chip-link\[hidden\]\s*\{\s*display:\s*none;?\s*\}/.test(css));
+}
+
 console.log("\n" + (failures === 0
   ? "All checks passed."
   : failures + " check(s) failed."));

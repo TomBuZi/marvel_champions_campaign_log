@@ -8,6 +8,14 @@
       name="description"
       content="Kampagnen-Logbuch für Marvel Champions: The Card Game. Läuft komplett im Browser, inoffizielles Fan-Projekt." />
     <link rel="stylesheet" href="styles.css" />
+    <!-- What makes the page installable as an app (see pwa.js and sw.js). All
+         relative, like every other path here: GitHub Pages serves the app from
+         a subpath. The theme-color is the default palette's --panel-1, the top
+         of the topbar; pwa.js repaints it for every campaign and theme. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fdece4" />
   </head>
   <body>
     <header class="topbar">
@@ -213,6 +221,12 @@
           <h3 data-i18n="helpLangThemeH"></h3>
           <p data-i18n="helpLangThemeP"></p>
         </section>
+        <!-- Has an id because the footer's install chip scrolls here where a
+             browser cannot install by itself (iOS Safari). -->
+        <section id="help-install">
+          <h3 data-i18n="helpInstallH"></h3>
+          <p data-i18n="helpInstallP"></p>
+        </section>
         <section>
           <h3 data-i18n="helpLegalH"></h3>
           <p data-i18n="helpLegalP"></p>
@@ -237,6 +251,13 @@
           data-i18n-title="thanksTitle">
           <span class="chip-icon" aria-hidden="true">☕</span><span data-i18n="thanks">Danke sagen</span><span class="chip-icon" aria-hidden="true">❤️</span>
         </a>
+        <!-- Shown by pwa.js only while the browser actually offers to install
+             the app, so it never promises what the browser will refuse. In the
+             footer rather than the menu: the menu is where nobody looks for
+             something they do not know exists. -->
+        <button id="btn-install" type="button" class="chip-link" data-i18n-title="installTitle" hidden>
+          <span class="chip-icon" aria-hidden="true">📲</span><span data-i18n="installApp">Als App installieren</span>
+        </button>
       </p>
       <p class="disclaimer" data-i18n="disclaimer"></p>
     </footer>
@@ -249,6 +270,10 @@
          campaign calls while loading. Its own boot waits for DOMContentLoaded,
          so every campaign is registered by the time anything renders. -->
     <script src="core.js"></script>
+    <!-- The installable-app layer, after core.js because it hooks the footer
+         and the help button core.js has wired up. Optional: from file:// it
+         registers nothing and the app is exactly what it was without it. -->
+    <script src="pwa.js"></script>
     <!-- One script per campaign. The order here is only the registration order;
          WHERE a campaign appears in the log picker and in the new-log dialog is
          decided by campaignsByCode() in core.js, which sorts by MC number. -->
