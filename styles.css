@@ -2653,7 +2653,8 @@ button:focus-visible {
   opacity: 0.72;
 }
 /* The same mark on a named minion in the footer strip, for the same rule —
-   there it means the minion was defeated. Same 0.72 as everywhere else. */
+   there it means the minion was defeated. MC65 strikes its removed Dark
+   Protégés with it too. Same 0.72 as everywhere else. */
 .flag.is-struck > span {
   text-decoration: line-through;
   opacity: 0.72;

@@ -319,7 +319,13 @@
     var section = panel("proteges", t("secProteges"));
     var row = W.el("div", "flag-row");
     PROTEGES.forEach(function (pr) {
-      var flag = W.el("label", "flag", { "data-protege": pr.key });
+      /* A tick strikes the name out. The heading already says "removed", but
+         a box alone still reads as "pick this one"; the line through the name
+         says the protégé is gone, as MC45 does for a defeated minion. Toggled
+         in place below rather than by re-rendering, so the focus stays on the
+         box just ticked. */
+      var flag = W.el("label", "flag" + (state.proteges[pr.key] ? " is-struck" : ""),
+        { "data-protege": pr.key });
       /* The names stay English in both editions, as the villains do in MC60,
          so they carry the tag in either language. */
       var text = W.el("span", null, { lang: "en" });
@@ -331,6 +337,7 @@
         onChange: function (next) {
           state.proteges[pr.key] = next;
           ctx.save();
+          flag.classList.toggle("is-struck", next);
           paintHint();
         },
       }));
@@ -566,10 +573,18 @@
       }).join(" · "));
     });
 
+    /* Every protégé on its own line, removed or not: the ones still in the
+       campaign are what the later setups draw from. A removed one is struck on
+       paper too, as it is on screen. */
     var proteges = printSection(root, t("secProteges"));
     PROTEGES.forEach(function (pr) {
-      printLine(proteges, (state.proteges[pr.key] ? "[x] " : "[ ] ") + pr.name)
-        .setAttribute("lang", "en");
+      var on = state.proteges[pr.key];
+      var line = W.el("p", "print-line");
+      line.appendChild(document.createTextNode(on ? "[x] " : "[ ] "));
+      var name = W.el("span", on ? "struck" : null, { lang: "en" });
+      name.textContent = pr.name;
+      line.appendChild(name);
+      proteges.appendChild(line);
     });
   }
 
@@ -608,12 +623,12 @@
     helpDe: [
       "„Vorteil/Upgrade #1“ ist die Karte, die nach dem Sieg in Szenario 1 notiert wurde, „#2“ die nach Szenario 2 — infrage kommt ein Vorteil oder Upgrade mit Kosten von 2 oder weniger, aber keine Karte ohne Kosten. Der Aufbau von Szenario 2 bringt #1 wieder ins Spiel, der von Szenario 3 beide, und jede so ins Spiel gebrachte Karte kostet 1 Korruptionsmarker auf der Schleichenden Korruption.",
       "Das Gitter „Überwältigend“ hat eine Zeile je Spieler, und die Zeile gehört zum Spieler: wird er entfernt, geht sie mit. Der Aufbau von Szenario 2 liest die Spalte Szenario 1 — wer dort angekreuzt hat, legt 1 Korruptionsmarker. Der Aufbau von Szenario 3 zählt beide Spalten, 1 Marker je Kreuz.",
-      "Ein angekreuzter Dunkler Schützling ist aus der Kampagne entfernt. Der Aufbau von Szenario 1 kreuzt Daredevil oder Elektra an, wenn ein Spieler diese Identität gewählt hat — steht der Name in einer Identität und ist das Kästchen noch leer, sagt ein Hinweis unter den Kästchen, welches gemeint ist. Angekreuzt wird von Hand, gesperrt wird nichts. Der Sieg in Szenario 1 kreuzt außerdem den Schützling an, der in diesem Szenario Schurke war.",
+      "Ein angekreuzter Dunkler Schützling ist aus der Kampagne entfernt, deshalb streicht das Häkchen seinen Namen durch. Der Aufbau von Szenario 1 kreuzt Daredevil oder Elektra an, wenn ein Spieler diese Identität gewählt hat — steht der Name in einer Identität und ist das Kästchen noch leer, sagt ein Hinweis unter den Kästchen, welches gemeint ist. Angekreuzt wird von Hand, gesperrt wird nichts. Der Sieg in Szenario 1 kreuzt außerdem den Schützling an, der in diesem Szenario Schurke war.",
     ],
     helpEn: [
       "“Support / Upgrade #1” is the card recorded after winning scenario 1 and “#2” the one after scenario 2 — a support or upgrade with a cost of 2 or less, never a card without a cost. Scenario 2's setup brings #1 back into play and scenario 3's brings back both, and every card put into play that way costs 1 corruption counter on the Creeping Corruption.",
       "The “Overpowering” grid has one row per player, and the row belongs to the player: remove them and it goes too. Scenario 2's setup reads the scenario 1 column — a checked player places 1 corruption counter. Scenario 3's setup counts both columns, 1 counter per check.",
-      "A checked Dark Protégé is removed from the campaign. Scenario 1's setup checks off Daredevil or Elektra when a player has chosen that identity — if an identity carries the name and the box is still empty, a note under the boxes says which one is meant. The checking is done by hand; nothing is locked. Scenario 1's victory also checks off the protégé who was the villain in that scenario.",
+      "A checked Dark Protégé is removed from the campaign, so the tick strikes its name out. Scenario 1's setup checks off Daredevil or Elektra when a player has chosen that identity — if an identity carries the name and the box is still empty, a note under the boxes says which one is meant. The checking is done by hand; nothing is locked. Scenario 1's victory also checks off the protégé who was the villain in that scenario.",
     ],
 
     /* Deutsche Feldnamen: wörtlich vom gedruckten deutschen Bogen auf der

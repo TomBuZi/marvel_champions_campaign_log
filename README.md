@@ -58,7 +58,8 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     Spielerblöcke sind Feld für Feld die von MojoMania. Darunter ein Gitter
     „War deine Schleichende Korruption Überwältigend?“ — je Spieler eine Zeile,
     je Szenario 1 und 2 eine Spalte — und sechs benannte Kästchen für die aus
-    der Kampagne entfernten Dunklen Schützlinge. Die Zeilen des Gitters gehören
+    der Kampagne entfernten Dunklen Schützlinge; ein Häkchen streicht den
+    Namen durch, auf dem Bildschirm und im Druck. Die Zeilen des Gitters gehören
     zu den Spielern: sie kommen und gehen mit ihnen, und jeder Spieler trägt wie
     auf dem Papier seine eigene Farbe, auf der Karte und in seiner Zeile. Steht
     Daredevil oder Elektra in einer Identität, sagt ein **Hinweis** unter den

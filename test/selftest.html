@@ -2956,6 +2956,13 @@
           /* Shown is read off the computed display, never off an attribute:
              the note hides by being empty (.lock-note:empty). */
           function shown(n) { return w.getComputedStyle(n).display !== "none"; }
+          /* Read off the computed style too: a class nobody styles would pass
+             a classList check and strike nothing. */
+          function struck(key) {
+            return w.getComputedStyle(flag(key).querySelector("span"))
+              .textDecorationLine.indexOf("line-through") !== -1;
+          }
+          function untick(box) { box.checked = false; fire(box, "change"); }
 
           log("one grid row for the one player", rows().length === 1, rows().length);
           /* Read off the rendered labels rather than asserted one by one, so a
@@ -2978,6 +2985,9 @@
               function (n) { return n.getAttribute("lang") === "en"; }));
           log("no hint while no identity asks for one",
             !shown(note()), note().textContent);
+          log("and no name struck on a fresh sheet",
+            ["archpriestess", "daredevil", "lady-bullseye", "elektra", "white-tiger", "gorgon"]
+              .every(function (k) { return !struck(k); }));
 
           var hero = cards()[0].querySelector(".text-input");
           hero.value = "Daredevil";
@@ -3004,11 +3014,18 @@
             /Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
             note().textContent);
 
-          tick(flag("daredevil").querySelector(".sheet-check"));
+          var ddLive = flag("daredevil").querySelector(".sheet-check");
+          tick(ddLive);
           log("ticking Daredevil takes it out of the hint",
             !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
             note().textContent);
           log("and out of the marking", !flag("daredevil").classList.contains("is-pending"));
+          log("and strikes its name out, Elektra's stays clear",
+            struck("daredevil") && !struck("elektra"));
+          /* In place, not by re-rendering: a new box would mean the focus left
+             the one just ticked. */
+          log("without re-rendering the box",
+            flag("daredevil").querySelector(".sheet-check") === ddLive);
 
           /* Row 2, scenario 1 and row 1, scenario 2 — so that removing player 1
              afterwards shows whether the answers travel with their player. */
@@ -3022,6 +3039,13 @@
           d.querySelector(".btn-add").click();
           d.querySelector(".btn-add").click();
           log("four players, four grid rows", rows().length === 4, rows().length);
+          log("the strike survives the re-render", struck("daredevil"));
+          var elBox = flag("elektra").querySelector(".sheet-check");
+          tick(elBox);
+          log("ticking Elektra strikes hers too", struck("elektra"));
+          untick(elBox);
+          log("and unticking takes the strike off again, the hint back on",
+            !struck("elektra") && /Elektra/.test(note().textContent), note().textContent);
           var cellTrouble = cellsAreCells(w, d);
           log("every grid cell is still a table cell", cellTrouble === null, cellTrouble);
 
@@ -3169,9 +3193,15 @@
             /\[ \] Archpriestess/.test(text) && /\[ \] Gorgon/.test(text));
           var proLines = Array.prototype.filter.call(pv.querySelectorAll(".print-line"),
             function (l) { return /^\[.\] (Archpriestess|Gorgon|Daredevil)$/.test(l.textContent); });
-          log("the protégé lines keep their English tag on paper",
-            proLines.length === 3 && proLines.every(function (l) { return l.getAttribute("lang") === "en"; }),
-            proLines.length);
+          log("the protégé names keep their English tag on paper",
+            proLines.length === 3 && proLines.every(function (l) {
+              var n = l.querySelector("span");
+              return !!n && n.getAttribute("lang") === "en";
+            }), proLines.length);
+          var struckNames = Array.prototype.map.call(pv.querySelectorAll(".print-line .struck"),
+            function (n) { return n.textContent; }).join();
+          log("and the removed ones are struck on paper, the others not",
+            struckNames === "Daredevil,Elektra,White Tiger", struckNames);
           log("print carries the one deck link there is",
             (text.match(/Deck: marvelcdb\.com\/deck\/view\/1213577/g) || []).length === 1,
             text);
