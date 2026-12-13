@@ -904,8 +904,10 @@
      version this build has never heard of: the installed app, started
      offline, runs the files it last cached, while the browser beside it has
      already shown a newer entry. A lookup would miss and show everything over
-     again; the comparison shows nothing older than what was seen. Nor does
-     the marker move back: it is only ever written with a version above it.
+     again; the comparison shows nothing older than what was seen. Nor may
+     the marker move back, and from the menu, which shows every entry this
+     build has, it would: so it is only written when the newest entry is
+     above it.
 
      A marker that is not a version at all — a preview from before versions
      had numbers wrote a date there — counts as no marker. */
@@ -951,10 +953,19 @@
     });
   }
 
+  /* Marked as seen the moment it opens rather than when it closes: "shown"
+     is the promise, and a page closed with the dialog still up must not ask
+     again and again. */
+  function showNews(entries) {
+    renderNews(entries);
+    document.getElementById("news-dialog").showModal();
+    var newest = newsEntries()[0].version;
+    var seen = newsSeen();
+    if (!seen || VERSION.compare(newest, seen) > 0) markNewsSeen(newest);
+  }
+
   /* Opens the dialog if this browser has news it has not shown; says whether
-     it did. Marked as seen the moment it opens rather than when it closes:
-     "shown" is the promise, and a page closed with the dialog still up must
-     not ask again and again.
+     it did.
 
      `returning` says whether this browser held logs before the visit began.
      Somebody who never used the app has nothing to catch up on — to them all
@@ -975,9 +986,7 @@
       return !seen || VERSION.compare(entry.version, seen) > 0;
     });
     if (!fresh.length) return false;
-    renderNews(fresh);
-    document.getElementById("news-dialog").showModal();
-    markNewsSeen(news[0].version);
+    showNews(fresh);
     return true;
   }
 
@@ -1196,6 +1205,12 @@
       if (e.target === help) help.close();   // click on the backdrop area
     });
 
+    /* From the menu the news shows every entry there is, read or not:
+       somebody who closed it too fast, or wants to know what came before,
+       has no other way back to it. news.js always holds one (lint.js). */
+    document.getElementById("btn-news").addEventListener("click", function () {
+      showNews(newsEntries());
+    });
     // The news dialog closes the same three ways: its button, Esc, the backdrop.
     var news = document.getElementById("news-dialog");
     document.getElementById("btn-news-close").addEventListener("click", function () {
