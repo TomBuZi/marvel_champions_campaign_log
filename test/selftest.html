@@ -2962,7 +2962,7 @@
             return w.getComputedStyle(flag(key).querySelector("span"))
               .textDecorationLine.indexOf("line-through") !== -1;
           }
-          function untick(box) { box.checked = false; fire(box, "change"); }
+          function pressed(key) { return flag(key).getAttribute("aria-pressed") === "true"; }
 
           log("one grid row for the one player", rows().length === 1, rows().length);
           /* Read off the rendered labels rather than asserted one by one, so a
@@ -2983,6 +2983,31 @@
             Array.prototype.every.call(
               d.querySelectorAll("[data-section=proteges] .flag > span"),
               function (n) { return n.getAttribute("lang") === "en"; }));
+          /* The name is the control: a toggle button, no box beside it. The
+             state lives in aria-pressed, because that is what a screen reader
+             announces and what the stylesheet strikes on. */
+          log("the protégés carry no checkboxes",
+            d.querySelectorAll("[data-section=proteges] input[type=checkbox]").length === 0);
+          log("each name is a toggle button, unpressed on a fresh sheet",
+            Array.prototype.every.call(
+              d.querySelectorAll("[data-section=proteges] .flag"),
+              function (n) {
+                return n.tagName === "BUTTON" && n.type === "button" &&
+                  n.getAttribute("aria-pressed") === "false";
+              }));
+          /* The expert switch is a boxed flag on the same sheet. A boxed flag
+             takes its height from the 1.5rem box, a bare name from its line
+             box; the two agree only because the body's line height happens to
+             come out at 1.5rem. Measured, so a retuned line height or font
+             size cannot make the names a row of shorter pills unnoticed. */
+          var boxedH = d.querySelector("[data-section=players] .panel-head .flag")
+            .getBoundingClientRect().height;
+          var toggleH = flag("gorgon").getBoundingClientRect().height;
+          log("a name button stands as tall as a boxed flag",
+            Math.abs(boxedH - toggleH) < 1, toggleH + " vs " + boxedH);
+          log("and the buttons are grouped under the panel heading",
+            d.querySelector("[data-section=proteges] [role=group]").getAttribute("aria-labelledby") ===
+              d.querySelector("[data-section=proteges] h2").id);
           log("no hint while no identity asks for one",
             !shown(note()), note().textContent);
           log("and no name struck on a fresh sheet",
@@ -2994,13 +3019,12 @@
           fire(hero, "input");
           log("a Daredevil identity raises the hint",
             shown(note()) && /Daredevil/.test(note().textContent), note().textContent);
-          log("and marks that one box", flag("daredevil").classList.contains("is-pending") &&
+          log("and marks that one name", flag("daredevil").classList.contains("is-pending") &&
             !flag("elektra").classList.contains("is-pending"));
-          /* A hint, not a lock and not an automatic tick: the box is still the
-             player's to set. */
-          var ddBox = flag("daredevil").querySelector(".sheet-check");
-          log("the box stays unticked and operable",
-            ddBox.checked === false && ddBox.disabled === false);
+          /* A hint, not a lock and not an automatic strike: the name is still
+             the player's to strike. */
+          log("the name stays unstruck and operable",
+            !pressed("daredevil") && !struck("daredevil") && flag("daredevil").disabled === false);
 
           d.querySelector(".btn-add").click();
           log("a second player adds a second grid row",
@@ -3014,18 +3038,17 @@
             /Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
             note().textContent);
 
-          var ddLive = flag("daredevil").querySelector(".sheet-check");
-          tick(ddLive);
-          log("ticking Daredevil takes it out of the hint",
+          var ddLive = flag("daredevil");
+          ddLive.click();
+          log("pressing Daredevil takes it out of the hint",
             !/Daredevil/.test(note().textContent) && /Elektra/.test(note().textContent),
             note().textContent);
           log("and out of the marking", !flag("daredevil").classList.contains("is-pending"));
           log("and strikes its name out, Elektra's stays clear",
-            struck("daredevil") && !struck("elektra"));
-          /* In place, not by re-rendering: a new box would mean the focus left
-             the one just ticked. */
-          log("without re-rendering the box",
-            flag("daredevil").querySelector(".sheet-check") === ddLive);
+            pressed("daredevil") && struck("daredevil") && !pressed("elektra") && !struck("elektra"));
+          /* In place, not by re-rendering: a new button would mean the focus
+             left the one just pressed. */
+          log("without re-rendering the button", flag("daredevil") === ddLive);
 
           /* Row 2, scenario 1 and row 1, scenario 2 — so that removing player 1
              afterwards shows whether the answers travel with their player. */
@@ -3039,13 +3062,13 @@
           d.querySelector(".btn-add").click();
           d.querySelector(".btn-add").click();
           log("four players, four grid rows", rows().length === 4, rows().length);
-          log("the strike survives the re-render", struck("daredevil"));
-          var elBox = flag("elektra").querySelector(".sheet-check");
-          tick(elBox);
-          log("ticking Elektra strikes hers too", struck("elektra"));
-          untick(elBox);
-          log("and unticking takes the strike off again, the hint back on",
-            !struck("elektra") && /Elektra/.test(note().textContent), note().textContent);
+          log("the strike survives the re-render", pressed("daredevil") && struck("daredevil"));
+          flag("elektra").click();
+          log("pressing Elektra strikes hers too", pressed("elektra") && struck("elektra"));
+          flag("elektra").click();
+          log("and a second press takes the strike off again, the hint back on",
+            !pressed("elektra") && !struck("elektra") && /Elektra/.test(note().textContent),
+            note().textContent);
           var cellTrouble = cellsAreCells(w, d);
           log("every grid cell is still a table cell", cellTrouble === null, cellTrouble);
 
@@ -3121,7 +3144,7 @@
             card().querySelectorAll(".text-input").length);
           log("standard leaves the grid row and all six protégés",
             d.querySelectorAll("[data-section=overpowering] .sheet-check").length === 2 &&
-            d.querySelectorAll("[data-section=proteges] .sheet-check").length === 6);
+            d.querySelectorAll("[data-section=proteges] .flag-toggle").length === 6);
 
           toggle().checked = true;
           fire(toggle(), "change");

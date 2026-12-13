@@ -57,14 +57,16 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     des Regelhefts** ist, und dieselbe Vorlage wie MC39: die vier
     Spielerblöcke sind Feld für Feld die von MojoMania. Darunter ein Gitter
     „War deine Schleichende Korruption Überwältigend?“ — je Spieler eine Zeile,
-    je Szenario 1 und 2 eine Spalte — und sechs benannte Kästchen für die aus
-    der Kampagne entfernten Dunklen Schützlinge; ein Häkchen streicht den
-    Namen durch, auf dem Bildschirm und im Druck. Die Zeilen des Gitters gehören
+    je Szenario 1 und 2 eine Spalte — und die sechs aus der Kampagne
+    entfernten Dunklen Schützlinge. Wo der Bogen neben jeden Namen ein
+    Kästchen druckt, ist hier der **Name selbst der Schalter**: ein Klick
+    streicht ihn durch, ein zweiter nimmt es zurück; der Druck zeigt ihn
+    durchgestrichen mit „[x]“. Die Zeilen des Gitters gehören
     zu den Spielern: sie kommen und gehen mit ihnen, und jeder Spieler trägt wie
     auf dem Papier seine eigene Farbe, auf der Karte und in seiner Zeile. Steht
     Daredevil oder Elektra in einer Identität, sagt ein **Hinweis** unter den
-    Kästchen, dass der Aufbau von Szenario 1 diesen Schützling ankreuzt —
-    angekreuzt wird trotzdem von Hand, gesperrt wird nichts.
+    Namen, dass der Aufbau von Szenario 1 diesen Schützling ankreuzt —
+    durchgestrichen wird trotzdem von Hand, gesperrt wird nichts.
   * *The Mad Titan's Shadow (MC21)* — der schlankeste Verlagsbogen: je Spieler
     Identität und Lebenspunkte, dazu neun benannte Kästchen in vier
     Szenario-Abschnitten. Sieben von ihnen sagen auf Papier denselben Satz
@@ -674,7 +676,7 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `campaigns/age-of-apocalypse.js` | die Kampagne MC45: eine Tabelle, deren zwei gedruckte Ergebnisspalten je ein Kästchen tragen, das das andere ausschließt und den Zeilennamen durchstreicht, dazu eine Überschrift über fünf benannten Kästchen |
 | `campaigns/galaxys-most-wanted.js` | die Kampagne MC16: Units als Währung, gruppenweit eindeutige Marktkarten, Bezahlbarkeitssperre, abgeleitete Zeilen |
 | `campaigns/mojomania.js` | die Kampagne MC39: der kleinste Verlagsbogen, und der erste, der auf der Rückseite eines Regelhefts steht |
-| `campaigns/shadowland.js` | die Kampagne MC65: die Spielerblöcke von MC39, ein Gitter aus Spieler × Szenario, dessen Zeilen an den Spielern hängen, und ein Hinweis, der aus einer Identität fällt, ohne etwas zu sperren |
+| `campaigns/shadowland.js` | die Kampagne MC65: die Spielerblöcke von MC39, ein Gitter aus Spieler × Szenario, dessen Zeilen an den Spielern hängen, Schützlinge als Umschaltknöpfe, die sich selbst durchstreichen, und ein Hinweis, der aus einer Identität fällt, ohne etwas zu sperren |
 | `campaigns/core-set-campaign.js` | die Kampagne MC01: nur Spieler, mit zwei numerierten Freitextzeilen je Spieler — der schlankeste Bogen und das schlankeste Datenmodell von allen, und der einzige Bogen, der nicht vom Herausgeber stammt |
 | `campaigns/agents-of-shield.js` | die Kampagne MC50: eine Zählertabelle aus gedruckten Zeilen mal gedruckten Spalten, vier Szenariokästen, und ein Block aus 27 gedruckten Kombinationen, der nicht eingetragen, sondern aus neun Kästchen gerechnet wird — samt neun gezeichneten Symbolen, die ihren Kartennamen tragen |
 | `test/lint.js` | Prüfungen ohne Browser: Wörterbücher, Kampagnendefinition, Datenmodell, Paketierung |

@@ -14,7 +14,8 @@
        P4 (S1 to S4 in German), each tinted in its player block's colour,
        against two columns, scenario 1 "Shadows in the Night" and scenario 2
        "Shadow Labyrinth";
-     * six named boxes, "Dark Protégés removed from the Campaign".
+     * six named boxes, "Dark Protégés removed from the Campaign" (drawn here
+       as toggle buttons on the names themselves; renderProteges() says why).
 
    That is the whole sheet. There is no scenario table, no "completed", no
    progress, no notes field and no column for scenario 3, because the page has
@@ -40,8 +41,8 @@
    and it is a HINT, not a lock and not an automatic tick. A lock can only stop
    a box from being ticked, which is the wrong direction; ticking it for the
    player would store something derived from a free-text field that may still
-   be half typed. So when an identity matches and the box is still empty, a
-   note under the boxes says which one the setup wants checked. Derived on
+   be half typed. So when an identity matches and the name is not yet struck,
+   a note under the names says which one the setup wants checked. Derived on
    every paint, nothing stored. That is the line MC32 draws between a lock and
    a hint, from the other side.
 
@@ -198,7 +199,7 @@
   }
 
   /* The protégés scenario 1's setup wants checked and that are not yet: a
-     player's identity carries the name, and the box is still empty. Compared
+     player's identity carries the name, and the name is not struck. Compared
      trimmed and case-insensitively, the way startingHealth() matches a typed
      name — both editions print these two names identically, so there is no
      second spelling to try. */
@@ -238,8 +239,9 @@
   function render(root, ctx) {
     var t = ctx.t, lang = ctx.lang, state = ctx.state;
 
-    /* Called from the identity fields as well as from the boxes, so it is made
-       here and handed down: whichever side changes, the note follows. */
+    /* Called from the identity fields as well as from the protégé buttons, so
+       it is made here and handed down: whichever side changes, the note
+       follows. */
     function paintHint() { paintProtegeHint(t, state); }
 
     root.appendChild(renderPlayers(t, lang, state, ctx, paintHint));
@@ -317,34 +319,40 @@
 
   function renderProteges(t, state, ctx, paintHint) {
     var section = panel("proteges", t("secProteges"));
-    var row = W.el("div", "flag-row");
+    /* Grouped under the panel heading, so a screen reader announces "Dark
+       Protégés removed from the Campaign" once and then the plain names. */
+    var row = W.el("div", "flag-row", { role: "group", "aria-labelledby": "h-proteges" });
     PROTEGES.forEach(function (pr) {
-      /* A tick strikes the name out. The heading already says "removed", but
-         a box alone still reads as "pick this one"; the line through the name
-         says the protégé is gone, as MC45 does for a defeated minion. Toggled
-         in place below rather than by re-rendering, so the focus stays on the
-         box just ticked. */
-      var flag = W.el("label", "flag" + (state.proteges[pr.key] ? " is-struck" : ""),
-        { "data-protege": pr.key });
+      /* The paper prints a box beside each name. Here the NAME is the control:
+         a toggle button that strikes itself out. A strike already says "this
+         one is gone", and a box beside it only said the same thing a second
+         time. That is a decision about drawing, not about the record: it is
+         still one boolean per printed box, and the printout keeps its [x].
+         aria-pressed carries the state, and the stylesheet strikes on that
+         attribute, so the look cannot drift from what a screen reader hears.
+         Toggled in place rather than by re-rendering, so the focus stays on
+         the button just pressed. */
+      var flag = W.el("button", "flag flag-toggle", {
+        type: "button",
+        "data-protege": pr.key,
+        "aria-pressed": state.proteges[pr.key] ? "true" : "false",
+      });
       /* The names stay English in both editions, as the villains do in MC60,
          so they carry the tag in either language. */
       var text = W.el("span", null, { lang: "en" });
       text.textContent = pr.name;
       flag.appendChild(text);
-      flag.appendChild(W.checkbox({
-        checked: state.proteges[pr.key],
-        label: t("secProteges") + " – " + pr.name,
-        onChange: function (next) {
-          state.proteges[pr.key] = next;
-          ctx.save();
-          flag.classList.toggle("is-struck", next);
-          paintHint();
-        },
-      }));
+      flag.addEventListener("click", function () {
+        var next = !state.proteges[pr.key];
+        state.proteges[pr.key] = next;
+        ctx.save();
+        flag.setAttribute("aria-pressed", next ? "true" : "false");
+        paintHint();
+      });
       row.appendChild(flag);
     });
     section.appendChild(row);
-    /* Says which box the setup wants checked, in the open rather than only in
+    /* Says which name the setup wants struck, in the open rather than only in
        a tooltip. Empty — and therefore not drawn — while nothing is pending. */
     section.appendChild(W.el("p", "lock-note sl-hint", { role: "status" }));
     return section;
@@ -623,12 +631,12 @@
     helpDe: [
       "„Vorteil/Upgrade #1“ ist die Karte, die nach dem Sieg in Szenario 1 notiert wurde, „#2“ die nach Szenario 2 — infrage kommt ein Vorteil oder Upgrade mit Kosten von 2 oder weniger, aber keine Karte ohne Kosten. Der Aufbau von Szenario 2 bringt #1 wieder ins Spiel, der von Szenario 3 beide, und jede so ins Spiel gebrachte Karte kostet 1 Korruptionsmarker auf der Schleichenden Korruption.",
       "Das Gitter „Überwältigend“ hat eine Zeile je Spieler, und die Zeile gehört zum Spieler: wird er entfernt, geht sie mit. Der Aufbau von Szenario 2 liest die Spalte Szenario 1 — wer dort angekreuzt hat, legt 1 Korruptionsmarker. Der Aufbau von Szenario 3 zählt beide Spalten, 1 Marker je Kreuz.",
-      "Ein angekreuzter Dunkler Schützling ist aus der Kampagne entfernt, deshalb streicht das Häkchen seinen Namen durch. Der Aufbau von Szenario 1 kreuzt Daredevil oder Elektra an, wenn ein Spieler diese Identität gewählt hat — steht der Name in einer Identität und ist das Kästchen noch leer, sagt ein Hinweis unter den Kästchen, welches gemeint ist. Angekreuzt wird von Hand, gesperrt wird nichts. Der Sieg in Szenario 1 kreuzt außerdem den Schützling an, der in diesem Szenario Schurke war.",
+      "Die Dunklen Schützlinge sind Schalter: ein Klick auf den Namen streicht ihn durch, der Schützling ist dann aus der Kampagne entfernt — das ist das Kreuz, das der Bogen an dieser Stelle verlangt. Ein zweiter Klick nimmt es zurück. Der Aufbau von Szenario 1 streicht Daredevil oder Elektra, wenn ein Spieler diese Identität gewählt hat — steht der Name in einer Identität und ist er noch nicht durchgestrichen, sagt ein Hinweis unter den Namen, welcher gemeint ist. Durchgestrichen wird von Hand, gesperrt wird nichts. Der Sieg in Szenario 1 streicht außerdem den Schützling, der in diesem Szenario Schurke war.",
     ],
     helpEn: [
       "“Support / Upgrade #1” is the card recorded after winning scenario 1 and “#2” the one after scenario 2 — a support or upgrade with a cost of 2 or less, never a card without a cost. Scenario 2's setup brings #1 back into play and scenario 3's brings back both, and every card put into play that way costs 1 corruption counter on the Creeping Corruption.",
       "The “Overpowering” grid has one row per player, and the row belongs to the player: remove them and it goes too. Scenario 2's setup reads the scenario 1 column — a checked player places 1 corruption counter. Scenario 3's setup counts both columns, 1 counter per check.",
-      "A checked Dark Protégé is removed from the campaign, so the tick strikes its name out. Scenario 1's setup checks off Daredevil or Elektra when a player has chosen that identity — if an identity carries the name and the box is still empty, a note under the boxes says which one is meant. The checking is done by hand; nothing is locked. Scenario 1's victory also checks off the protégé who was the villain in that scenario.",
+      "The Dark Protégés are switches: a click on a name strikes it out, and that protégé is removed from the campaign — the check the sheet asks for at that spot. A second click takes it back. Scenario 1's setup strikes Daredevil or Elektra when a player has chosen that identity — if an identity carries the name and it is not struck yet, a note under the names says which one is meant. The striking is done by hand; nothing is locked. Scenario 1's victory also strikes the protégé who was the villain in that scenario.",
     ],
 
     /* Deutsche Feldnamen: wörtlich vom gedruckten deutschen Bogen auf der
@@ -674,7 +682,7 @@
 
         /* "%s" = die Namen, kommagetrennt. Nicht gedruckt, sondern die App
            selbst — der Wortlaut lehnt sich an den Aufbau von Szenario 1 an. */
-        protegeHint: "Laut Aufbau von Szenario 1 anzukreuzen, weil ein Spieler diese Identität gewählt hat: %s",
+        protegeHint: "Laut Aufbau von Szenario 1 durchzustreichen, weil ein Spieler diese Identität gewählt hat: %s",
       },
       en: {
         secPlayers: "Player Information",
@@ -705,7 +713,7 @@
         colScenario2: "Scenario 2",
         subScenario2: "Shadow Labyrinth",
 
-        protegeHint: "Scenario 1's setup checks these off, because a player has chosen that identity: %s",
+        protegeHint: "Scenario 1's setup strikes these out, because a player has chosen that identity: %s",
       },
     },
   });
