@@ -54,6 +54,16 @@
    this was a mere hint with a red ring and no strike; the strike says what the
    rule does, the ring only said "look here".)
 
+   THE DIE. Which Dark Protégé a scenario faces is drawn at random from those
+   still in the campaign, so the panel has a die: it draws one of the names
+   not struck — by hand or by an identity — and shows it in a dialog, and
+   confirming strikes it. Asked rather than struck outright, because the
+   rulebook checks the protégé off at scenario 1's VICTORY, not when it is
+   drawn: the dialog leaves that moment to the players, and a strike set too
+   early is one click on the name from undone. The draw itself is not stored.
+   It is a question; the answer is the strike, and the strike is what the
+   sheet records.
+
    NO CARD TABLE. Both printed editions name the six protégés, and both name
    them in English, so there is no `de: null` here and nothing waiting for a
    German print. The keys are slugs made up here rather than marvelsdb codes:
@@ -223,6 +233,15 @@
     });
   }
 
+  /* What the die draws from: every protégé still in the campaign, which is
+     every name not struck — neither by hand nor by an identity. */
+  function availableProteges(state) {
+    var derived = derivedProteges(state);
+    return PROTEGES.filter(function (pr) {
+      return !state.proteges[pr.key] && derived.indexOf(pr) === -1;
+    });
+  }
+
   // ---- Rendering -----------------------------------------------------------
   function panel(id, heading, action) {
     var section = W.el("section", "panel", { "data-section": id, "aria-labelledby": "h-" + id });
@@ -325,7 +344,40 @@
   }
 
   function renderProteges(t, state, ctx, paintHint) {
-    var section = panel("proteges", t("secProteges"));
+    /* In the panel head, where the players panel keeps "+ Player": an action
+       on the whole set, not on one name. Its locked state is painted by
+       paintProteges(), because what is left to draw changes with the
+       identities as well as with the names. */
+    var die = W.iconButton({
+      glyph: "🎲",
+      label: t("drawProtege"),
+      onClick: function () {
+        var pick = W.pickRandom(availableProteges(state));
+        if (!pick) return;
+        var body = document.createDocumentFragment();
+        var name = W.el("p", "draw-name");
+        var text = W.el("span", null, { lang: "en" });
+        text.textContent = pick.name;
+        name.appendChild(text);
+        var hint = W.el("p", "hint");
+        hint.textContent = t("drawProtegeHint");
+        body.appendChild(name);
+        body.appendChild(hint);
+        W.confirmDialog({
+          title: t("drawProtegeTitle"),
+          body: body,
+          confirmLabel: t("drawProtegeConfirm"),
+          cancelLabel: t("cancel"),
+          onConfirm: function () {
+            state.proteges[pick.key] = true;
+            ctx.save();
+            paintHint();
+          },
+        });
+      },
+    });
+    die.setAttribute("data-protege-die", "");
+    var section = panel("proteges", t("secProteges"), die);
     /* Grouped under the panel heading, so a screen reader announces "Dark
        Protégés removed from the Campaign" once and then the plain names. */
     var row = W.el("div", "flag-row", { role: "group", "aria-labelledby": "h-proteges" });
@@ -382,6 +434,11 @@
       flag.disabled = locked;
       flag.title = locked ? t("protegeHint", pr.name) : "";
     });
+    var die = document.querySelector("[data-protege-die]");
+    if (die) {
+      die.disabled = availableProteges(state).length === 0;
+      die.title = die.disabled ? t("drawProtegeNone") : t("drawProtege");
+    }
     var note = document.querySelector(".sl-hint");
     if (note) {
       note.textContent = derived.length
@@ -648,12 +705,12 @@
     helpDe: [
       "„Vorteil/Upgrade #1“ ist die Karte, die nach dem Sieg in Szenario 1 notiert wurde, „#2“ die nach Szenario 2 — infrage kommt ein Vorteil oder Upgrade mit Kosten von 2 oder weniger, aber keine Karte ohne Kosten. Der Aufbau von Szenario 2 bringt #1 wieder ins Spiel, der von Szenario 3 beide, und jede so ins Spiel gebrachte Karte kostet 1 Korruptionsmarker auf der Schleichenden Korruption.",
       "Das Gitter „Überwältigend“ hat eine Zeile je Spieler, und die Zeile gehört zum Spieler: wird er entfernt, geht sie mit. Der Aufbau von Szenario 2 liest die Spalte Szenario 1 — wer dort angekreuzt hat, legt 1 Korruptionsmarker. Der Aufbau von Szenario 3 zählt beide Spalten, 1 Marker je Kreuz.",
-      "Die Dunklen Schützlinge sind Schalter: ein Klick auf den Namen streicht ihn durch, der Schützling ist dann aus der Kampagne entfernt — das ist das Kreuz, das der Bogen an dieser Stelle verlangt. Ein zweiter Klick nimmt es zurück. Der Aufbau von Szenario 1 streicht Daredevil oder Elektra, wenn ein Spieler diese Identität gewählt hat, und das übernimmt der Bogen: steht der Name in einer Identität, ist der Schützling durchgestrichen und bleibt es, solange die Identität bleibt. Gespeichert wird dieser Strich nicht — wird die Identität geändert, ist er wieder weg, außer er war vorher schon von Hand gesetzt. Der Sieg in Szenario 1 streicht außerdem den Schützling, der in diesem Szenario Schurke war.",
+      "Die Dunklen Schützlinge sind Schalter: ein Klick auf den Namen streicht ihn durch, der Schützling ist dann aus der Kampagne entfernt — das ist das Kreuz, das der Bogen an dieser Stelle verlangt. Ein zweiter Klick nimmt es zurück. Der Aufbau von Szenario 1 streicht Daredevil oder Elektra, wenn ein Spieler diese Identität gewählt hat, und das übernimmt der Bogen: steht der Name in einer Identität, ist der Schützling durchgestrichen und bleibt es, solange die Identität bleibt. Gespeichert wird dieser Strich nicht — wird die Identität geändert, ist er wieder weg, außer er war vorher schon von Hand gesetzt. Der Sieg in Szenario 1 streicht außerdem den Schützling, der in diesem Szenario Schurke war. Ausgelost wird der mit dem 🎲 über den Namen: er zieht nur aus den Schützlingen, die noch nicht durchgestrichen sind, zeigt den gezogenen an und streicht ihn erst, wenn das bestätigt wird.",
     ],
     helpEn: [
       "“Support / Upgrade #1” is the card recorded after winning scenario 1 and “#2” the one after scenario 2 — a support or upgrade with a cost of 2 or less, never a card without a cost. Scenario 2's setup brings #1 back into play and scenario 3's brings back both, and every card put into play that way costs 1 corruption counter on the Creeping Corruption.",
       "The “Overpowering” grid has one row per player, and the row belongs to the player: remove them and it goes too. Scenario 2's setup reads the scenario 1 column — a checked player places 1 corruption counter. Scenario 3's setup counts both columns, 1 counter per check.",
-      "The Dark Protégés are switches: a click on a name strikes it out, and that protégé is removed from the campaign — the check the sheet asks for at that spot. A second click takes it back. Scenario 1's setup strikes Daredevil or Elektra when a player has chosen that identity, and the sheet does that for you: while an identity carries the name, the protégé is struck and stays struck. That strike is not stored — change the identity and it is gone again, unless it had been set by hand before. Scenario 1's victory also strikes the protégé who was the villain in that scenario.",
+      "The Dark Protégés are switches: a click on a name strikes it out, and that protégé is removed from the campaign — the check the sheet asks for at that spot. A second click takes it back. Scenario 1's setup strikes Daredevil or Elektra when a player has chosen that identity, and the sheet does that for you: while an identity carries the name, the protégé is struck and stays struck. That strike is not stored — change the identity and it is gone again, unless it had been set by hand before. Scenario 1's victory also strikes the protégé who was the villain in that scenario. The 🎲 above the names draws that villain: it only draws from the protégés not yet struck, shows the one drawn, and strikes it only once that is confirmed.",
     ],
 
     /* Deutsche Feldnamen: wörtlich vom gedruckten deutschen Bogen auf der
@@ -700,6 +757,13 @@
         /* "%s" = die Namen, kommagetrennt. Nicht gedruckt, sondern die App
            selbst — der Wortlaut lehnt sich an den Aufbau von Szenario 1 an. */
         protegeHint: "Durchgestrichen, weil ein Spieler diese Identität gewählt hat (Aufbau von Szenario 1): %s",
+
+        /* Der Würfel über den Schützlingen. Nicht gedruckt, sondern die App. */
+        drawProtege: "Einen Dunklen Schützling auslosen, der noch in der Kampagne ist",
+        drawProtegeNone: "Alle Dunklen Schützlinge sind schon aus der Kampagne entfernt.",
+        drawProtegeTitle: "Ausgeloster Dunkler Schützling",
+        drawProtegeHint: "„Durchstreichen“ entfernt ihn aus der Kampagne. Ein Klick auf seinen Namen nimmt das wieder zurück.",
+        drawProtegeConfirm: "Durchstreichen",
       },
       en: {
         secPlayers: "Player Information",
@@ -731,6 +795,13 @@
         subScenario2: "Shadow Labyrinth",
 
         protegeHint: "Struck out because a player has chosen that identity (scenario 1's setup): %s",
+
+        /* The die above the protégés. Not printed; the app's own words. */
+        drawProtege: "Draw a Dark Protégé still in the campaign at random",
+        drawProtegeNone: "Every Dark Protégé has already been removed from the campaign.",
+        drawProtegeTitle: "Dark Protégé drawn",
+        drawProtegeHint: "“Strike out” removes it from the campaign. A click on its name takes that back.",
+        drawProtegeConfirm: "Strike out",
       },
     },
   });

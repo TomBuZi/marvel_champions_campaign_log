@@ -3319,6 +3319,116 @@
         });
       }
 
+      /* The die over the Dark Protégés: it draws one of the names still in
+         the campaign, puts it to the player in a dialog, and strikes it only
+         on "yes". The sheet starts with one name struck by hand and one by an
+         identity, so the pool is the four that are left, and the expectations
+         are read off the buttons rather than written out: which names those
+         are is the module's business. */
+      function caseSlDie() {
+        var dieLog = slLog();
+        dieLog.state.players = [{ hero: "Daredevil", hp: null }];
+        dieLog.state.proteges = { archpriestess: true };
+        seed({ sl1: dieLog }, "sl1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var realRandom = w.Math.random;
+          function die() { return d.querySelector("[data-protege-die]"); }
+          function flags() { return Array.prototype.slice.call(d.querySelectorAll("[data-protege]")); }
+          function names(pressed) {
+            return flags().filter(function (b) {
+              return (b.getAttribute("aria-pressed") === "true") === pressed;
+            }).map(function (b) { return b.textContent; });
+          }
+          function flagOf(name) {
+            return flags().filter(function (b) { return b.textContent === name; })[0];
+          }
+          /* [open]: close() fires its "close" event a task later, so a closed
+             dialog can still be in the DOM for a moment. */
+          function dialog() { return d.querySelector("dialog.confirm-dialog[open]"); }
+          function drawn() {
+            var n = dialog() && dialog().querySelector(".draw-name");
+            return n ? n.textContent : null;
+          }
+          function yes() { return dialog().querySelector(".btn-primary"); }
+          function no() { return dialog().querySelector(".btn:not(.btn-primary)"); }
+          function stored() {
+            w.dispatchEvent(new w.Event("pagehide"));
+            return JSON.parse(localStorage.getItem("mcclog:logs")).sl1.state.proteges;
+          }
+          /* One click on the die with its random number pinned. */
+          function drawAt(r) {
+            w.Math.random = function () { return r; };
+            die().click();
+            w.Math.random = realRandom;
+            return drawn();
+          }
+
+          var open = names(false);
+          log("the protégé panel carries a die in its head",
+            !!die() && !!die().closest('[data-section="proteges"] .panel-head') && !die().disabled,
+            die() && die().getAttribute("aria-label"));
+          log("this sheet starts with one name struck by hand and one by an identity",
+            names(true).length === 2 && open.length === 4, names(true).join(","));
+
+          /* The random number pinned across the pool: every draw has to land on
+             a name still open, and every open name has to be reachable. */
+          var seen = [];
+          open.forEach(function (_, k) {
+            seen.push(drawAt((k + 0.5) / open.length));
+            no().click();
+          });
+          log("the die draws only from the names not struck, and from each of them",
+            seen.join("|") === open.join("|"), seen.join("|"));
+
+          die().focus();
+          var first = drawAt(0);
+          log("a draw opens a modal dialog", !!dialog() && dialog().matches(":modal"));
+          log("that names the drawn protégé, tagged as English",
+            first === open[0] && !!dialog().querySelector('.draw-name [lang="en"]'), first);
+          log("and offers the strike first", d.activeElement === yes(),
+            d.activeElement && d.activeElement.textContent);
+          no().click();
+          log("cancel closes it", !dialog());
+          log("and strikes nothing", names(true).length === 2 && stored()[flagOf(first).getAttribute("data-protege")] !== true,
+            names(true).join(","));
+          log("the focus goes back to the die", d.activeElement === die(),
+            d.activeElement && d.activeElement.className);
+
+          drawAt(0);
+          yes().click();
+          var flag = flagOf(first);
+          var key = flag.getAttribute("data-protege");
+          log("confirming strikes the drawn protégé",
+            flag.getAttribute("aria-pressed") === "true" &&
+            w.getComputedStyle(flag.querySelector("span")).textDecorationLine.indexOf("line-through") !== -1,
+            flag.getAttribute("aria-pressed"));
+          log("and records it as removed", stored()[key] === true, JSON.stringify(stored()));
+          log("and the dialog is closed", !dialog());
+          flag.click();
+          log("a strike from the die is an ordinary one: a click on the name takes it back",
+            flag.getAttribute("aria-pressed") === "false" && stored()[key] === false);
+
+          flags().forEach(function (b) {
+            if (b.getAttribute("aria-pressed") === "false") b.click();
+          });
+          log("with every name struck the die is locked, and says why",
+            die().disabled && !!die().title && die().title !== die().getAttribute("aria-label"),
+            die().title);
+          die().click();
+          log("and draws nothing", !dialog());
+          flag.click();
+          log("releasing a name makes the die available again", !die().disabled);
+
+          setTimeout(function () {
+            log("closed dialogs leave nothing behind",
+              d.querySelectorAll("dialog.confirm-dialog").length === 0,
+              d.querySelectorAll("dialog.confirm-dialog").length);
+            finish();
+          }, 50);
+        });
+      }
+
       function caseSlExpert() {
         var seeded = slLog();
         seeded.state.expert = false;
@@ -7221,7 +7331,7 @@
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,
-        sl: caseSl, slexpert: caseSlExpert, slprint: caseSlPrint,
+        sl: caseSl, sldie: caseSlDie, slexpert: caseSlExpert, slprint: caseSlPrint,
         pwa: casePwa,
         sharebtn: caseShareButton };
       (cases[CASE] || caseBasic)();

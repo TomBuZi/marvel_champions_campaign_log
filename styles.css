@@ -3464,6 +3464,28 @@ body[class*="dnd-"] .entry-list { min-height: 2.2rem; outline: 1px dashed var(--
   margin-top: 1rem;
 }
 
+/* A question built by W.confirmDialog(): one result and two buttons, so it
+   stays narrow instead of growing to the campaign dialog's width. */
+.confirm-dialog { width: min(24rem, calc(100vw - 2rem)); }
+/* The heading says what kind of answer this is; the answer is what follows.
+   So it is set small and uppercase, like a panel's heading, and the drawn
+   name below gets the size — at the full h2 size the two competed. */
+.confirm-dialog h2 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+/* What a die drew. The name is the whole message, so it is set the way the
+   app sets a heading, and big enough to read across a table. */
+.draw-name {
+  margin: 0.6rem 0 0.8rem;
+  font-family: var(--font-head);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.7rem;
+  line-height: 1.2;
+}
+
 .help-dialog { overflow: auto; }
 .help-head {
   display: flex;

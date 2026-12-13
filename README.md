@@ -69,6 +69,13 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
     denn der Aufbau von Szenario 1 streicht ihn; ein Hinweis darunter sagt,
     warum. Gespeichert wird dieser Strich nicht: ändert sich die Identität, ist
     er wieder weg, außer er war schon von Hand gesetzt.
+    Welcher Schützling Schurke wird, entscheidet der Zufall; dafür sitzt ein
+    **🎲** im Kopf des Abschnitts. Er zieht nur aus den Namen, die noch nicht
+    durchgestrichen sind — von Hand oder durch eine Identität —, zeigt den
+    gezogenen in einem Dialog und streicht ihn erst, wenn das bestätigt wird.
+    Gefragt statt sofort gestrichen, weil das Regelheft den Schützling erst
+    beim Sieg in Szenario 1 abhakt; wann das geschieht, bleibt den Spielern.
+    Sind alle sechs durchgestrichen, ist der Würfel gesperrt.
   * *The Mad Titan's Shadow (MC21)* — der schlankeste Verlagsbogen: je Spieler
     Identität und Lebenspunkte, dazu neun benannte Kästchen in vier
     Szenario-Abschnitten. Sieben von ihnen sagen auf Papier denselben Satz
