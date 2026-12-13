@@ -641,7 +641,9 @@ dort öffnet der Chip stattdessen die Hilfe an der Stelle, die das erklärt.
   dem oberen Ende der Topbar (`--panel-1`) — je Kampagne, hell und dunkel.
 
 Das Symbol ist eine eigene Zeichnung (Klemmbrett mit Bogen, zwei Kästchen angehakt) in
-den Grundfarben der App, ohne Verlagslogo. Quelle ist `icons/icon.svg`; die PNGs
+den Grundfarben der App, ohne Verlagslogo. Die Klemme ist zugleich das Namensschild:
+sie trägt „MC“ in der Schrift der Überschriften (Exo 2 ExtraBold Italic), gelb wie die
+Haken. Quelle ist `icons/icon.svg`; die PNGs
 erzeugt `python tools/render-icons.py` daraus — kein Build-Schritt, die PNGs liegen im
 Repo, das Skript macht sie nur reproduzierbar.
 
