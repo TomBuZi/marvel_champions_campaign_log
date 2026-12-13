@@ -2654,8 +2654,10 @@ button:focus-visible {
 }
 /* The same mark on a named minion in the footer strip, for the same rule —
    there it means the minion was defeated. MC65 strikes its removed Dark
-   Protégés with it too. Same 0.72 as everywhere else. */
-.flag.is-struck > span {
+   Protégés with it too, keyed on aria-pressed rather than a class, so what is
+   drawn is what a screen reader announces. Same 0.72 as everywhere else. */
+.flag.is-struck > span,
+.flag-toggle[aria-pressed="true"] > span {
   text-decoration: line-through;
   opacity: 0.72;
 }
@@ -3244,6 +3246,19 @@ button:focus-visible {
   padding: 0.3rem 0.5rem 0.3rem 1rem;
   font-weight: 700;
   cursor: pointer;
+}
+/* A flag that IS its own control, a toggle button with no box beside the name
+   (MC65's Dark Protégés). Below .flag on purpose: same specificity, so only
+   the order lets it win. Even padding, because there is no box on the right to
+   leave room for. No height of its own: the body's line height comes out at
+   exactly the box's 1.5rem, so a bare name already stands as tall as a boxed
+   flag (the sl self-test measures that). The hover is the only hint that a
+   bare name can be pressed, and it is kept to devices that really hover: on a
+   phone :hover sticks to the name just tapped, and a coloured pill there reads
+   as a second state the record does not have. */
+.flag-toggle { padding: 0.3rem 1rem; }
+@media (hover: hover) {
+  .flag-toggle:hover { background: var(--pill); }
 }
 
 /* ---------- String lists ---------- */
