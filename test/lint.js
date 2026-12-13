@@ -9,6 +9,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { execFileSync } = require("child_process");
 
 const root = path.resolve(__dirname, "..");
 let failures = 0;
@@ -30,7 +31,7 @@ function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 const win = {};
 const campaigns = [];
 win.registerCampaign = function (def) { campaigns.push(def); };
-const SCRIPTS = ["i18n.js", "news.js", "widgets.js", "heroes.js", "marvelcdb.js"]
+const SCRIPTS = ["version.js", "i18n.js", "news.js", "widgets.js", "heroes.js", "marvelcdb.js"]
   .concat(fs.readdirSync(path.join(root, "campaigns")).sort()
     .filter((f) => f.endsWith(".js")).map((f) => "campaigns/" + f));
 for (const rel of SCRIPTS) new Function("window", read(rel))(win);
@@ -1768,36 +1769,96 @@ check("health is a number or null",
   heroes.every((h) => h.health === null || Number.isInteger(h.health)),
   heroes.filter((h) => !(h.health === null || Number.isInteger(h.health))).map((h) => h.en).join(","));
 
+// ------------------------------------------------------------------- version
+/* version.js holds the one number, and the comparison core.js uses to decide
+   which news to show. The comparison is tested here on the cases where a
+   string comparison would get it wrong. */
+section("Version");
+const VERSION = win.VERSION;
+check("version.js names the app's version as MAJOR.MINOR.PATCH",
+  !!VERSION && !!VERSION.parse(VERSION.app), VERSION && VERSION.app);
+if (VERSION) {
+  check("compare() reads numbers, not strings: 1.10.0 is above 1.9.0",
+    VERSION.compare("1.10.0", "1.9.0") > 0 && VERSION.compare("1.9.0", "1.10.0") < 0);
+  check("compare() ranks major before minor before patch",
+    VERSION.compare("2.0.0", "1.99.99") > 0 && VERSION.compare("1.2.0", "1.1.9") > 0);
+  check("compare() calls a version equal to itself", VERSION.compare("1.2.3", "1.2.3") === 0);
+  const notVersions = ["1.0", "v1.0.0", "1.0.0-beta", "01.0.0", "2026-12-13", "", null];
+  check("parse() takes nothing that is not exactly a version",
+    notVersions.every((v) => VERSION.parse(v) === null),
+    notVersions.filter((v) => VERSION.parse(v) !== null).join(", "));
+
+  /* Nobody has to remember to raise the number: when the files the app is
+     made of differ from origin/main, it has to be above origin/main's. Run
+     before a merge reaches main, that is exactly the moment it is forgotten.
+     Without git or without an origin/main — a download, CI on a branch that
+     fetched nothing else — there is nothing to compare with, and it says so.
+     VERSION_BASE names another ref to compare with, which is also how this
+     check itself gets tried out. */
+  const SHIPPED = ["index.html", "styles.css", "manifest.webmanifest", ":(glob)*.js",
+    "campaigns", "fonts", "icons", "de", "en"];
+  const git = (args) => {
+    try {
+      return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    } catch (e) {
+      return null;
+    }
+  };
+  const base = process.env.VERSION_BASE || "origin/main";
+  if (git(["rev-parse", "--verify", "--quiet", base]) === null) {
+    console.log("  skip  the version went up against " + base + "  -> nothing to compare with");
+  } else {
+    const changed = git(["diff", "--name-only", base, "--"].concat(SHIPPED));
+    const before = git(["show", base + ":version.js"]);
+    const m = before && /var APP = "([^"]*)"/.exec(before);
+    const was = m ? m[1] : null;
+    check("the version went up against " + base + ", if the app changed",
+      !changed || !changed.trim() || !was || VERSION.compare(VERSION.app, was) > 0,
+      "still " + VERSION.app + " (" + base + ": " + was + "), changed: " +
+        (changed || "").trim().split("\n").join(", "));
+  }
+}
+
 // ---------------------------------------------------------------------- news
-/* The what's-new entries. core.js compares ids as strings and shows the ones
-   above the stored marker, so the order of the array and the order of the ids
-   have to be the same thing — strictly descending — or an entry is skipped or
-   shown twice. And a point said in one language only would be a hole in the
-   other, in the language nobody is testing in. */
+/* The what's-new entries. core.js shows the ones whose version is above the
+   stored one, so the order of the array and the order of the versions have to
+   be the same thing — strictly descending — or an entry is skipped or shown
+   twice. An entry cannot announce a version that is not out yet. And a point
+   said in one language only would be a hole in the other, in the language
+   nobody is testing in. */
 section("News");
 const NEWS = win.NEWS;
 check("news.js defines an array", Array.isArray(NEWS));
-if (Array.isArray(NEWS)) {
-  const ID = /^(\d{4})-(\d{2})-(\d{2})(?:-[2-9])?$/;
-  const badIds = NEWS.filter((e) => {
-    const m = ID.exec(e && e.id);
+if (Array.isArray(NEWS) && VERSION) {
+  const badVersions = NEWS.filter((e) => !VERSION.parse(e && e.version)).map((e) => e && e.version);
+  check("every entry carries a MAJOR.MINOR.PATCH version", badVersions.length === 0, badVersions.join(", "));
+  const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const badDates = NEWS.filter((e) => {
+    const m = DATE.exec(e && e.date);
     if (!m) return true;
     const date = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     return date.getUTCMonth() !== +m[2] - 1 || date.getUTCDate() !== +m[3];
-  }).map((e) => e && e.id);
-  check("every id is a real date, YYYY-MM-DD with an optional -2 to -9",
-    badIds.length === 0, badIds.join(", "));
-  const outOfOrder = NEWS.filter((e, i) => i > 0 && !(NEWS[i - 1].id > e.id)).map((e) => e.id);
-  check("newest first, no id twice", outOfOrder.length === 0, outOfOrder.join(", "));
+  }).map((e) => e && e.date);
+  check("every entry carries a real date, YYYY-MM-DD", badDates.length === 0, badDates.join(", "));
+  if (!badVersions.length && !badDates.length) {
+    const outOfOrder = NEWS.filter((e, i) => i > 0 &&
+      !(VERSION.compare(NEWS[i - 1].version, e.version) > 0 && NEWS[i - 1].date >= e.date))
+      .map((e) => e.version);
+    check("newest first, by version and by date, no version twice",
+      outOfOrder.length === 0, outOfOrder.join(", "));
+    check("no entry announces a version that is not out yet",
+      !NEWS.length || VERSION.compare(NEWS[0].version, VERSION.app) <= 0,
+      NEWS.length && NEWS[0].version + " > " + VERSION.app);
+  }
   const texts = (list) => Array.isArray(list) && list.length > 0 &&
     list.every((x) => typeof x === "string" && x.trim().length > 0);
   const lopsided = NEWS.filter((e) => !texts(e.de) || !texts(e.en) || e.de.length !== e.en.length)
-    .map((e) => e.id);
+    .map((e) => e.version);
   check("every entry says as many things in de as in en, none of them empty",
     lopsided.length === 0, lopsided.join(", "));
-  const stray = NEWS.filter((e) => Object.keys(e).some((k) => !["id", "de", "en"].includes(k)))
-    .map((e) => e.id);
-  check("an entry is id, de and en, nothing else", stray.length === 0, stray.join(", "));
+  const stray = NEWS.filter((e) => Object.keys(e).some((k) => !["version", "date", "de", "en"].includes(k)))
+    .map((e) => e.version);
+  check("an entry is version, date, de and en, nothing else", stray.length === 0, stray.join(", "));
 }
 
 // ----------------------------------------------------------------- marvelcdb

@@ -369,9 +369,11 @@ ansehen), erst dann ist die Vorschau-URL aktuell.
 
 ### 8. Nach `main` holen
 
-Vorher fragen, ob das Update einen Eintrag in `news.js` braucht — siehe
-[Neuigkeiten](#neuigkeiten--newsjs). Was Spieler bemerken, braucht einen; den
-Wortlaut legt der Besitzer fest.
+Vorher die Version in `version.js` hochzählen — PATCH, MINOR oder MAJOR, siehe
+[Versionsnummer](#versionsnummer--versionjs) — und fragen, ob das Update einen
+Eintrag in `news.js` braucht, siehe [Neuigkeiten](#neuigkeiten--newsjs). Was Spieler
+bemerken, braucht einen; den Wortlaut legt der Besitzer fest. Vergessene Nummern
+fängt `lint.js`, solange es vor dem Push auf `main` läuft.
 
 ```bash
 git checkout main && git merge --ff-only origin/main
@@ -400,7 +402,10 @@ hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ d
   Versionsnummer** im Worker, die beim Veröffentlichen hochzuzählen wäre. Ein
   Cache-first-Worker braucht eine, irgendwann vergisst sie jemand, und dann ist
   die App halb alt und halb neu — auf einem Gerät mehr in einem Projekt, in dem
-  zwei Geräte auf zwei Versionen schon der Normalfall sind.
+  zwei Geräte auf zwei Versionen schon der Normalfall sind. Die Versionsnummer der
+  App in `version.js` ist davon getrennt und muss es bleiben: ein Etikett für
+  Menschen, das der Worker nie liest. Wer sie zum Cache-Schlüssel macht, holt genau
+  das Vergessen zurück, das network-first abgeschafft hat.
 * **Die Vorab-Liste wird abgeleitet, nicht geführt.** `shellAssets()` in `sw.js`
   liest beim Installieren `index.html` und `styles.css`. Ein neues
   Kampagnenmodul braucht dort also keinen Eintrag; `lint.js` führt dieselbe
@@ -433,6 +438,27 @@ hängen ein paar Regeln, die man beim nächsten Umbau nicht „vereinfachen“ d
   der Schrift erzeugt (fontTools; für WOFF2 braucht es dort einen
   Brotli-Decoder), nicht von Hand nachgezeichnet.
 
+## Versionsnummer — `version.js`
+
+`MAJOR.MINOR.PATCH`, begonnen mit 1.0.0 am 13. Dezember 2026. Jeder Merge nach
+`main`, der etwas an der App ändert, zählt sie hoch — auf dem Vorschau-Branch, damit
+die Vorschau schon die neue Nummer zeigt:
+
+* **PATCH** — eine Korrektur: was falsch war, ist richtig, zu lernen gibt es nichts.
+* **MINOR** — etwas Neues: eine Kampagne, eine Funktion, ein Feld. Fast immer mit
+  einem Eintrag in `news.js`.
+* **MAJOR** — was eine ältere Fassung nicht mehr mitgehen kann: eine neue Hülle der
+  Bögen (`SCHEMA_VERSION` in `core.js`) oder ein Umzug an eine andere Adresse.
+
+Ob sie gestiegen ist, prüft `lint.js` gegen `origin/main`, und zwar nur an den
+Dateien, aus denen die App besteht (Doku und Tests zählen nicht). Liegen zwei
+Vorschau-Branches mit derselben neuen Nummer vor, scheitert der zweite nach dem
+Merge des ersten — dann zählt er eine Stelle weiter. Die Prüfung selbst lässt sich
+mit `VERSION_BASE=<ref>` gegen einen anderen Stand fahren.
+
+Vergleiche zweier Versionen gehen immer über `VERSION.compare()`, nie über
+Text: „1.10.0“ liegt über „1.9.0“.
+
 ## Neuigkeiten — `news.js`
 
 Was ein Update für die Spieler ändert, bekommt einen Eintrag in `news.js`. Wer die
@@ -442,14 +468,13 @@ Logbuch“; wie das abläuft, steht in der README unter „Neuigkeiten“.
 * **Den Wortlaut bestimmt der Besitzer.** Einen Entwurf auf Deutsch und Englisch
   vorlegen und fragen, bevor er nach `main` geht. Diese Sätze lesen alle Spieler;
   sie sind keine Doku, die man nebenbei mitschreibt.
-* **Ein Eintrag je Update, der neueste oben, die Kennung ist der Tag, an dem es
-  live geht.** Zwei an einem Tag: `2026-12-13-2`. Die Kennung ist zugleich die
-  Version — ohne neuen Eintrag kein Fenster, und eine Korrektur, die niemandem
-  auffällt, braucht auch keinen.
-* **Eine veröffentlichte Kennung nie ändern oder wiederverwenden.** Gemerkt wird
-  die Kennung, nicht der Text: eine neue Fassung unter derselben Kennung sieht
-  niemand, der die alte gesehen hat, und eine kleinere Kennung als die gemerkte nie.
-  Wer etwas nachträgt, schreibt einen neuen Eintrag.
+* **Ein Eintrag je Update, der neueste oben**, mit der Version aus `version.js`
+  und dem Tag, an dem sie live geht. Ohne neuen Eintrag kein Fenster, und eine
+  Korrektur, die niemandem auffällt, braucht auch keinen.
+* **Die Version eines veröffentlichten Eintrags nie ändern oder wiederverwenden.**
+  Gemerkt wird die Version, nicht der Text: eine neue Fassung desselben Eintrags
+  sieht niemand, der die alte gesehen hat. Wer etwas nachträgt, schreibt einen neuen
+  Eintrag zu einer neuen Version.
 * **Die Vorschau teilt den Vermerk mit dem Betrieb**, wie sie den ganzen Speicher
   teilt: wer sie mit dem neuen Eintrag öffnet, bekommt ihn danach im Betrieb nicht
   mehr gezeigt. Ansehen lässt sich das Fenster lokal über `test/seed.html?news=1`;

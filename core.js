@@ -28,9 +28,9 @@
   /* Device-local and deliberately outside the log data: it records this
      device's backups, not anything about the campaign. */
   var STORE_EXPORTED = "mcclog:exported";
-  /* The newest entry of news.js this browser has shown. Device-local for the
-     same reason: it says what was put in front of this browser, and it must
-     never travel with a log. */
+  /* The version of the newest entry of news.js this browser has shown.
+     Device-local for the same reason: it says what was put in front of this
+     browser, and it must never travel with a log. */
   var STORE_NEWS = "mcclog:newsSeen";
   var EXPORT_REMINDER_DAYS = 14;
   /* Roughly where a share link starts getting truncated by messengers, mail
@@ -45,6 +45,7 @@
   var NEW_RUN = "new:";
 
   var W = window.W;
+  var VERSION = window.VERSION;
 
   // ---- Campaign registry ---------------------------------------------------
   var campaigns = [];   // in registration order; index.html decides that order
@@ -490,10 +491,19 @@
     }
   }
 
+  /* The file says which version wrote it, first thing, so a bug report that
+     comes with a file names its version without anybody asking. It goes into
+     the file, not into the stored log or the share link: import rebuilds the
+     envelope in normalizeLog() and drops it, the same way every build from
+     before it existed drops it. Only a log this build cannot read keeps it,
+     because quarantine keeps such a file byte for byte; exported again, the
+     field then names the version writing now. */
   function exportLog() {
     var log = activeLog();
     if (!log) return;
-    var blob = new Blob([JSON.stringify(log, null, 2)], { type: "application/json" });
+    var file = { appVersion: VERSION.app };
+    Object.keys(log).forEach(function (k) { if (k !== "appVersion") file[k] = log[k]; });
+    var blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     var safe = (log.title || "campaign-log").replace(/[^\w\-]+/g, "_").slice(0, 60);
@@ -822,6 +832,7 @@
     updateLangToggle();
     renderLogSelect();
     renderHelpCampaign();
+    renderVersion();
     var reason = activeId ? quarantine[activeId] : null;
     renderNotice(reason);
     document.getElementById("btn-rename").disabled = !!reason;
@@ -870,45 +881,64 @@
     view.appendChild(legal);
   }
 
-  // ---- What's new ----------------------------------------------------------
-  /* news.js lists the updates worth telling, newest first, and the newest id
-     is the version this is about: see the head of that file for why there is
-     no other version number.
+  // ---- Version -------------------------------------------------------------
+  /* The number from version.js, wherever somebody reporting a bug would look:
+     the footer and the end of the help. Rewritten with the language, like
+     everything else that carries a word. */
+  function versionLabel(v) {
+    return tr().versionLabel.replace("%s", v);
+  }
+  function renderVersion() {
+    ["app-version", "help-version"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (node) node.textContent = versionLabel(VERSION.app);
+    });
+  }
 
-     Ids are compared as strings, never looked up by position. The marker can
-     name an entry this build has never heard of: the installed app, started
+  // ---- What's new ----------------------------------------------------------
+  /* news.js lists the updates worth telling, newest first, each under the
+     version it arrived with, and this browser remembers the newest version it
+     has been shown.
+
+     Versions are compared, never looked up by position. The marker can name a
+     version this build has never heard of: the installed app, started
      offline, runs the files it last cached, while the browser beside it has
      already shown a newer entry. A lookup would miss and show everything over
      again; the comparison shows nothing older than what was seen. Nor does
-     the marker move back: it is only ever written with an id above it. */
+     the marker move back: it is only ever written with a version above it.
+
+     A marker that is not a version at all — a preview from before versions
+     had numbers wrote a date there — counts as no marker. */
   function newsEntries() {
     return Array.isArray(window.NEWS) ? window.NEWS : [];
   }
   function newsSeen() {
-    try { return localStorage.getItem(STORE_NEWS) || ""; } catch (e) { return ""; }
+    var v;
+    try { v = localStorage.getItem(STORE_NEWS); } catch (e) { v = null; }
+    return VERSION.parse(v) ? v : "";
   }
-  function markNewsSeen(id) {
-    try { localStorage.setItem(STORE_NEWS, id); } catch (e) { /* quota or private mode */ }
+  function markNewsSeen(v) {
+    try { localStorage.setItem(STORE_NEWS, v); } catch (e) { /* quota or private mode */ }
   }
 
-  /* The id is a date, and the heading says it the way the reader says dates.
-     Built in UTC and formatted in UTC, so no time zone can move it a day. */
-  function newsDate(id) {
-    var p = id.split("-");
+  /* Written the way the reader says dates. Built in UTC and formatted in UTC,
+     so no time zone can move it a day. */
+  function newsDate(iso) {
+    var p = iso.split("-");
     var date = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
     return date.toLocaleDateString(tr().htmlLang,
       { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   }
 
-  /* One section per entry, its date over its points. Text, never innerHTML,
-     like the campaign help. */
+  /* One section per entry, its version and date over its points. Text, never
+     innerHTML, like the campaign help. */
   function renderNews(entries) {
     var body = document.getElementById("news-body");
     body.innerHTML = "";
     entries.forEach(function (entry) {
       var section = el("section");
       var h = el("h3");
-      h.textContent = newsDate(entry.id);
+      h.textContent = versionLabel(entry.version) + " · " + newsDate(entry.date);
       section.appendChild(h);
       var list = el("ul");
       (lang === "de" ? entry.de : entry.en).forEach(function (text) {
@@ -936,16 +966,18 @@
     var news = newsEntries();
     if (!news.length) return false;
     var seen = newsSeen();
-    if (!seen && !returning) { markNewsSeen(news[0].id); return false; }
+    if (!seen && !returning) { markNewsSeen(news[0].version); return false; }
     /* No sheet means the campaign dialog has the floor. The news waits for a
        start that has a sheet behind it, unmarked, instead of stacking a
        second modal on the first. */
     if (!activeId) return false;
-    var fresh = news.filter(function (entry) { return entry.id > seen; });
+    var fresh = news.filter(function (entry) {
+      return !seen || VERSION.compare(entry.version, seen) > 0;
+    });
     if (!fresh.length) return false;
     renderNews(fresh);
     document.getElementById("news-dialog").showModal();
-    markNewsSeen(news[0].id);
+    markNewsSeen(news[0].version);
     return true;
   }
 

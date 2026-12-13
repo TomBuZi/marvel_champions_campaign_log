@@ -23,9 +23,11 @@ jobs:
 
       # There is no build step, so a syntax error would only surface in the
       # browser. This is the cheapest gate against shipping one.
+      # Every script at the root by pattern rather than by name: the list of
+      # names had quietly missed pwa.js, sw.js and marvelcdb.js.
       - name: Syntax check every script
         run: |
-          for f in core.js widgets.js i18n.js heroes.js campaigns/*.js test/*.js; do
+          for f in *.js campaigns/*.js test/*.js; do
             echo "checking $f"
             node --check "$f"
           done

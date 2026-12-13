@@ -54,11 +54,11 @@
          A browser holding logs but no marker is a returning visitor, and would
          meet the news dialog first — a modal that makes the sheet behind it
          inert, which no other case is about. Only where the case has not set
-         the marker itself; a far-future id reads as "seen everything", and
-         the app never moves the marker back. */
+         the marker itself; a far-future version reads as "seen everything",
+         and the app never moves the marker back. */
       function newsRead() {
         if (localStorage.getItem("mcclog:newsSeen") === null) {
-          localStorage.setItem("mcclog:newsSeen", "9999-12-31");
+          localStorage.setItem("mcclog:newsSeen", "9999.0.0");
         }
       }
 
@@ -2740,7 +2740,8 @@
       }
 
       // ---------------------------------------------------------------- news
-      /* The what's-new dialog: core.js maybeShowNews(), entries in news.js.
+      /* The what's-new dialog: core.js maybeShowNews(), entries in news.js,
+         each under the version it arrived with.
          Every expectation is derived from the frame's own NEWS, never written
          out, so the next entry cannot turn this into a case about nothing —
          and the partial catch-up below holds whether there is one entry or
@@ -2776,11 +2777,13 @@
             JSON.stringify(itemsOf(sections(d)[0])) === JSON.stringify(NEWS[0].de),
             JSON.stringify(itemsOf(sections(d)[0])));
           var head = sections(d)[0] && sections(d)[0].querySelector("h3");
-          log("each section is headed by its date, spelled out",
-            !!head && head.textContent.indexOf(NEWS[0].id.slice(0, 4)) !== -1 &&
-              head.textContent.indexOf(NEWS[0].id) === -1,
+          log("each section is headed by its version and its date, spelled out",
+            !!head &&
+              head.textContent.indexOf(w.I18N.de.versionLabel.replace("%s", NEWS[0].version)) === 0 &&
+              head.textContent.indexOf(NEWS[0].date.slice(0, 4)) !== -1 &&
+              head.textContent.indexOf(NEWS[0].date) === -1,
             head && head.textContent);
-          log("marked as seen the moment it opens", seen() === NEWS[0].id, seen());
+          log("marked as seen the moment it opens", seen() === NEWS[0].version, seen());
           log("focus starts on the button", d.activeElement === btn,
             d.activeElement && d.activeElement.id);
           log("the export reminder does not toast behind the backdrop", !shown(toast));
@@ -2813,7 +2816,7 @@
 
               /* Seen up to the oldest entry still listed: everything after it,
                  and nothing of what was already shown. */
-              localStorage.setItem("mcclog:newsSeen", NEWS[NEWS.length - 1].id);
+              localStorage.setItem("mcclog:newsSeen", NEWS[NEWS.length - 1].version);
               boot("", function (frame3, w3, d3) {
                 f0 = w3;
                 var expect = NEWS.length - 1;
@@ -2825,16 +2828,18 @@
                 /* A marker from a newer build — the browser beside an
                    installed app started offline. Nothing to show, and the
                    marker must not be pulled back to what this build knows. */
-                localStorage.setItem("mcclog:newsSeen", "9999-12-31");
+                localStorage.setItem("mcclog:newsSeen", "9999.0.0");
                 boot("", function (frame4, w4, d4) {
                   f0 = w4;
                   log("a newer marker shows nothing", !opened(d4));
-                  log("and is not moved back", seen() === "9999-12-31", seen());
+                  log("and is not moved back", seen() === "9999.0.0", seen());
                   frame4.remove();
 
                   /* A marker older than every entry, in English: the whole
-                     list, in the other language, closed by the backdrop. */
-                  localStorage.setItem("mcclog:newsSeen", "2000-01-01");
+                     list, in the other language, closed by the backdrop. The
+                     list is whole by comparison here, not for want of a
+                     marker — and 1.10.0 above 1.9.0 is lint's to check. */
+                  localStorage.setItem("mcclog:newsSeen", "0.0.0");
                   pinLang("en");
                   boot("", function (frame5, w5, d5) {
                     f0 = w5;
@@ -2850,18 +2855,33 @@
                     log("a click on the backdrop closes it", !opened(d5));
                     frame5.remove();
 
-                    /* A first visit: nothing stored. The campaign dialog asks,
-                       the news does not — but the visit is marked, so the next
-                       update is news and this one never will be. */
-                    localStorage.clear();
+                    /* Not a version at all: the date a preview wrote before
+                       versions had numbers. It counts as no marker, so the
+                       news comes — read as a number it would have been
+                       version 2026 and silenced them for good. */
+                    localStorage.setItem("mcclog:newsSeen", "2026-12-13");
                     pinLang("de");
-                    boot("", function (frame6, w6, d6) {
-                      f0 = w6;
-                      log("a first visit gets the campaign dialog",
-                        d6.getElementById("campaign-dialog").open);
-                      log("and no news on top of it", !opened(d6));
-                      log("yet is marked as having seen it all", seen() === NEWS[0].id, seen());
-                      finish();
+                    boot("", function (frame5b, w5b, d5b) {
+                      f0 = w5b;
+                      log("a marker that is no version counts as none",
+                        !!opened(d5b) && sections(d5b).length === NEWS.length,
+                        sections(d5b).length);
+                      log("and is replaced by the version shown", seen() === NEWS[0].version, seen());
+                      frame5b.remove();
+
+                      /* A first visit: nothing stored. The campaign dialog
+                         asks, the news does not — but the visit is marked, so
+                         the next update is news and this one never will be. */
+                      localStorage.clear();
+                      pinLang("de");
+                      boot("", function (frame6, w6, d6) {
+                        f0 = w6;
+                        log("a first visit gets the campaign dialog",
+                          d6.getElementById("campaign-dialog").open);
+                        log("and no news on top of it", !opened(d6));
+                        log("yet is marked as having seen it all", seen() === NEWS[0].version, seen());
+                        finish();
+                      }, true);
                     }, true);
                   }, true);
                 }, true);
@@ -2869,6 +2889,80 @@
             }, true);
           })();
         }, true);
+      }
+
+      // ------------------------------------------------------------- version
+      /* The number from version.js, everywhere somebody reporting a bug would
+         look: the footer, the end of the help, and the exported file. The
+         field in the file is the one thing here that could break something —
+         an import has to drop it again, the way every build from before it
+         did, so it never reaches the stored log or a share link. */
+      function caseVersion() {
+        function shown(node) {
+          return node.ownerDocument.defaultView.getComputedStyle(node).display !== "none";
+        }
+        function store() { return JSON.parse(localStorage.getItem("mcclog:logs") || "{}"); }
+
+        seed({ mts1: mtsLog() }, "mts1");
+        boot("", function (frame, w, d) {
+          f0 = w;
+          var v = w.VERSION && w.VERSION.app;
+          var label = w.I18N.de.versionLabel.replace("%s", v);
+          log("version.js is loaded and names a version", !!v && !!w.VERSION.parse(v), v);
+
+          var foot = d.getElementById("app-version");
+          log("the footer names it", !!foot && foot.textContent === label && shown(foot),
+            foot && foot.textContent);
+
+          d.getElementById("btn-help").click();
+          var colophon = d.getElementById("help-version");
+          log("so does the end of the help", !!colophon && colophon.textContent === label &&
+            shown(colophon) && !colophon.nextElementSibling, colophon && colophon.textContent);
+          d.getElementById("help-dialog").close();
+
+          /* Export without a download: the blob is caught where it becomes a
+             URL, and the anchor's click does nothing. */
+          var blob = null;
+          w.URL.createObjectURL = function (b) { blob = b; return "blob:caught"; };
+          w.URL.revokeObjectURL = function () {};
+          w.HTMLAnchorElement.prototype.click = function () {};
+          d.getElementById("btn-export").click();
+          log("export hands over a file", !!blob);
+          if (!blob) { finish(); return; }
+
+          blob.text().then(function (text) {
+            var file = JSON.parse(text);
+            log("the file names the version that wrote it", file.appVersion === v, file.appVersion);
+            log("first thing in the file", Object.keys(file)[0] === "appVersion", Object.keys(file)[0]);
+            log("and is otherwise the log", file.id === "mts1" &&
+              file.campaignId === "mad-titans-shadow" && !!file.state);
+            log("the stored log stays without it", !("appVersion" in store().mts1));
+
+            /* The same file back in, as a new log: accepted, and the field
+               left at the door. */
+            file.id = "mts-copy";
+            file.title = "Kopie aus der Datei";
+            w.confirm = function () { return true; };
+            var dt = new w.DataTransfer();
+            dt.items.add(new w.File([JSON.stringify(file)], "log.json", { type: "application/json" }));
+            var input = d.getElementById("file-import");
+            input.files = dt.files;
+            input.dispatchEvent(new w.Event("change", { bubbles: true }));
+            var waited = 0;
+            (function untilImported() {
+              if (!store()["mts-copy"] && waited < 3000) {
+                waited += 25;
+                setTimeout(untilImported, 25);
+                return;
+              }
+              var copy = store()["mts-copy"];
+              log("a file carrying a version imports", !!copy, waited + " ms");
+              log("and the version stays out of the stored log", !!copy && !("appVersion" in copy),
+                copy && Object.keys(copy).join(","));
+              finish();
+            })();
+          });
+        });
       }
 
       // ---------------------------------------------------------------- help
@@ -7481,7 +7575,7 @@
         });
       }
 
-      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, news: caseNews, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
+      var cases = { round: caseRound, roundlast: caseRoundLast, roundspread: caseRoundSpread, players: casePlayers, migrate: caseMigrate, random: caseRandom, randomspread: caseRandomSpread, appearance: caseAppearance, basic: caseBasic, quarantine: caseQuarantine, share: caseShare, lang: caseLang, langpath: caseLangPath, print: casePrint, "import": caseImport, lock: caseLock, lockconflict: caseLockConflict, rrs: caseRrs, rrsdialog: caseRrsDialog, rrsprint: caseRrsPrint, rrspools: caseRrsPools, rrsexpert: caseRrsExpert, expert: caseExpert, mts: caseMts, mtsexpert: caseMtsExpert, mtsprint: caseMtsPrint, mojo: caseMojo, mojoexpert: caseMojoExpert, mojoprint: caseMojoPrint, deck: caseDeck, herolist: caseHeroList, help: caseHelp, news: caseNews, version: caseVersion, sm: caseSm, smrep: caseSmRep, smexpert: caseSmExpert, smprint: caseSmPrint, mg: caseMg, mgrole: caseMgRole, mgexpert: caseMgExpert, mgprint: caseMgPrint, ne: caseNe, neschemes: caseNeSchemes, neexpert: caseNeExpert, neprint: caseNePrint, aoa: caseAoa, aoamissions: caseAoaMissions, aoaexpert: caseAoaExpert, aoaprint: caseAoaPrint, gmw: caseGmw, gmwmarket: caseGmwMarket, gmwunits: caseGmwUnits, gmwexpert: caseGmwExpert, gmwprint: caseGmwPrint,
         aos: caseAos, aosevidence: caseAosEvidence,
         aosexpert: caseAosExpert, aosprint: caseAosPrint,
         csc: caseCsc, cscexpert: caseCscExpert, cscprint: caseCscPrint,

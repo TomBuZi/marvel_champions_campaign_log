@@ -489,6 +489,8 @@ und bleibt danach fest. Weitere kommen als jeweils eigenes Modul dazu — siehe
 * **Neuigkeiten nach einem Update**: wer die App schon benutzt hat, bekommt beim
   ersten Start nach einem Update einmal das Fenster „Neu im Logbuch“ mit allem, was
   seit seinem letzten Besuch dazugekommen ist. Siehe [Neuigkeiten](#neuigkeiten).
+* **Eine Versionsnummer** im Footer und am Ende der Hilfe, und in jedem exportierten
+  Bogen. Siehe [Versionsnummer](#versionsnummer).
 
 ### Fortschritt, „1“, „2“, „Gescheitert“
 
@@ -651,9 +653,10 @@ dort öffnet der Chip stattdessen die Hilfe an der Stelle, die das erklärt.
   ohnehin braucht.
 * **Online ändert sich nichts, offline startet die zuletzt geladene Fassung.** Der
   Service Worker (`sw.js`) fragt bei jeder Anfrage zuerst den Server und liest nur
-  dann aus seinem Speicher, wenn der nicht erreichbar ist. Deshalb gibt es keine
-  Versionsnummer, die bei einer Veröffentlichung hochgezählt werden müsste, und keine
-  App, die halb alt und halb neu ist.
+  dann aus seinem Speicher, wenn der nicht erreichbar ist. Deshalb hängt am Worker
+  keine Versionsnummer, ohne die er veraltet ausliefern würde, und es gibt keine App,
+  die halb alt und halb neu ist. Die [Versionsnummer](#versionsnummer) der App liest
+  er nie; sie ist ein Etikett für Menschen.
 * **Was er vorab speichert, leitet er ab.** Beim Installieren liest der Worker
   `index.html` und `styles.css` und holt sich daraus jedes Skript, das Stylesheet,
   Manifest, Symbole und Schriften. Ein neues Kampagnenmodul muss also nirgends
@@ -673,19 +676,44 @@ Haken. Quelle ist `icons/icon.svg`; die PNGs
 erzeugt `python tools/render-icons.py` daraus — kein Build-Schritt, die PNGs liegen im
 Repo, das Skript macht sie nur reproduzierbar.
 
+### Versionsnummer
+
+Die App hat eine Versionsnummer im Stil `MAJOR.MINOR.PATCH`, gezählt ab **1.0.0**
+am 13. Dezember 2026. Sie steht in `version.js` und sonst nirgends; zu sehen ist sie
+im Footer, am Ende der Hilfe und neben jedem Eintrag im Fenster „Neu im Logbuch“.
+Ein exportierter Bogen nennt als erstes Feld die Version, die ihn geschrieben hat
+(`appVersion`) — eine Fehlermeldung mit Datei bringt ihre Version also gleich mit.
+
+* **Welche Stelle steigt.** PATCH für eine Korrektur: was falsch war, ist richtig,
+  zu lernen gibt es nichts. MINOR für Neues: eine Kampagne, eine Funktion, ein Feld.
+  MAJOR für das, was eine ältere Fassung nicht mehr mitgehen kann: eine neue Hülle der
+  Bögen (`SCHEMA_VERSION` in `core.js`) oder ein Umzug der App an eine andere Adresse.
+* **Vergessen fällt auf.** `test/lint.js` vergleicht die Dateien, aus denen die App
+  besteht, mit `origin/main`: unterscheiden sie sich, muss die Version darüber liegen.
+  Läuft die Prüfung vor dem Merge, scheitert sie genau dann, wenn das Hochzählen
+  vergessen wurde. Ohne `origin/main` (ein Download, CI auf einem Branch) sagt sie,
+  dass sie nichts zu vergleichen hat; `VERSION_BASE` nennt einen anderen Stand.
+* **Ein Etikett, kein Cache-Schlüssel.** `sw.js` fragt weiter immer zuerst das Netz und
+  liest die Nummer nie. Eine vergessene Nummer zeigt also ein veraltetes Etikett und
+  richtet sonst nichts an — anders als die Versionsnummer eines Cache-first-Workers,
+  deren Vergessen die App halb alt und halb neu macht.
+* **Nur in der Datei, nicht im Bogen.** Beim Import baut `normalizeLog()` die Hülle
+  neu und lässt `appVersion` fallen, so wie es jede Fassung von vor der Nummer tut.
+  Gespeichert und im Share-Link landet es deshalb nie; nur ein Bogen, den diese
+  Fassung nicht lesen kann, behält es, weil die Quarantäne eine Datei Byte für Byte
+  aufbewahrt.
+
 ### Neuigkeiten
 
 Was sich mit einem Update ändert, steht in `news.js`: ein Eintrag je Update, der
-neueste zuerst, jeder mit einem Datum als Kennung und denselben Punkten auf Deutsch
-und Englisch. Wer die App schon benutzt hat, sieht beim nächsten Start einmal das
-Fenster „Neu im Logbuch“ mit allen Einträgen seit seinem letzten Besuch, jeden unter
-seinem Datum.
+neueste zuerst, jeder mit der Version, mit der er kam, dem Tag, an dem sie live ging,
+und denselben Punkten auf Deutsch und Englisch. Wer die App schon benutzt hat, sieht
+beim nächsten Start einmal das Fenster „Neu im Logbuch“ mit allen Einträgen seit
+seinem letzten Besuch, jeden unter seiner Version und seinem Datum.
 
-* **Die Kennung des neuesten Eintrags ist die Version.** Der Browser merkt sich, bis
-  zu welcher Kennung er schon etwas gezeigt hat (`mcclog:newsSeen`). Ein Update ohne
-  neuen Eintrag zeigt nichts — nicht jede Korrektur ist eine Neuigkeit —, und es gibt
-  keine zweite Versionsnummer, die man vergessen könnte; aus demselben Grund hat
-  `sw.js` keine.
+* **Gemerkt wird die Version.** Der Browser merkt sich die neueste Version, deren
+  Eintrag er gezeigt hat (`mcclog:newsSeen`). Eine Version ohne Eintrag zeigt nichts —
+  nicht jede Korrektur ist eine Neuigkeit.
 * **Gezeigt heißt gesehen.** Vermerkt wird beim Öffnen, nicht beim Schließen: wer die
   Seite mit offenem Fenster zumacht, bekommt es nicht wieder und wieder.
 * **Ein erster Besuch bekommt nichts.** Für ihn ist alles neu, und der
@@ -696,13 +724,17 @@ seinem Datum.
 * **Eins nach dem anderen.** Steht der Kampagnen-Dialog offen, wartet die Neuigkeit
   auf den nächsten Start; die Erinnerung an den Export wartet, bis das Fenster zu ist —
   ein Hinweis unter dem Schleier eines Dialogs wird nicht gelesen.
-* **Verglichen wird die Kennung, nicht die Position.** Die installierte App startet
-  ohne Netz mit den Dateien von gestern, während der Browser daneben schon einen
-  neueren Eintrag gezeigt hat; sie kennt diesen nicht und zeigt dann eben nichts,
-  statt alles noch einmal.
+* **Verglichen wird die Version, nicht die Position — und als Zahl.** Die installierte
+  App startet ohne Netz mit den Dateien von gestern, während der Browser daneben schon
+  einen neueren Eintrag gezeigt hat; sie kennt diesen nicht und zeigt dann eben
+  nichts, statt alles noch einmal. Und „1.10.0“ liegt über „1.9.0“, was ein
+  Textvergleich falsch herum sähe; `version.js` vergleicht deshalb Zahl für Zahl, für
+  `core.js` und `lint.js` gleichermaßen. Ein Vermerk, der gar keine Version ist,
+  zählt als keiner.
 
-`test/lint.js` prüft die Reihenfolge, das Format der Kennungen und dass beide
-Sprachen gleich viele Punkte haben; der Browser-Fall `news` die Abläufe oben.
+`test/lint.js` prüft die Reihenfolge, die Formate, dass kein Eintrag eine Version
+ankündigt, die es noch nicht gibt, und dass beide Sprachen gleich viele Punkte haben;
+die Browser-Fälle `news` und `version` die Abläufe oben.
 
 ---
 
@@ -717,7 +749,7 @@ Alles liegt in `localStorage` dieses Browsers, unter sechs Schlüsseln:
 | `mcclog:lang` | `de` oder `en` |
 | `mcclog:theme` | `light`, `dark` oder nicht gesetzt (System folgen) |
 | `mcclog:exported` | wann welcher Bogen auf **diesem Gerät** zuletzt exportiert wurde |
-| `mcclog:newsSeen` | bis zu welchem Eintrag von `news.js` dieser Browser die Neuigkeiten gezeigt hat |
+| `mcclog:newsSeen` | bis zu welcher Version dieser Browser die Neuigkeiten aus `news.js` gezeigt hat |
 
 Der Browser-Speicher ist **kein Langzeitarchiv**: Browser räumen ihn unter Platzmangel
 auf, und iOS-Safari leert ihn nach sieben Tagen ohne Besuch — genau der Rhythmus einer
@@ -775,7 +807,8 @@ auch über `file://` und direkt aus dem Repo-Root über GitHub Pages.
 | `core.js` | Speichern, mehrere Bögen, Quarantäne, Export/Import, Share-Link, Druck, Sprache, Theme, Kampagnen-Registry |
 | `widgets.js` | wiederverwendbare Bausteine: Checkbox, Zahlenfeld, Textfeld, Identitätsfeld mit Deck-Verknüpfung, Auswahl mit Ausschluss, Fortschrittszähler, Icon-Button, String-Liste mit Drag&Drop — jeweils mit optionalem gesperrten Zustand; dazu `copyText()`, die Zwischenablage-Anbindung der ganzen App |
 | `i18n.js` | `window.I18N = { de, en }` — nur Strings des Rahmens |
-| `news.js` | `window.NEWS`: was sich mit welchem Update geändert hat, neuester Eintrag zuerst, für das Fenster „Neu im Logbuch“ |
+| `news.js` | `window.NEWS`: was sich mit welcher Version geändert hat, neuester Eintrag zuerst, für das Fenster „Neu im Logbuch“ |
+| `version.js` | `window.VERSION`: die Versionsnummer der App und der Vergleich zweier Versionen |
 | `heroes.js` | 72 Helden (Name, Lebenspunkte) als Vorschlagsliste für die Identitätsfelder |
 | `pwa.js` | die installierbare App: registriert den Service Worker, zeigt den Installations-Chip im Footer, färbt die Statusleiste nach dem Bogen |
 | `sw.js` | der Service Worker: erst das Netz, der eigene Speicher nur ohne Netz; die Liste fürs Vorab-Speichern wird aus `index.html` und `styles.css` abgeleitet |
